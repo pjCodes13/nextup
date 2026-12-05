@@ -79,7 +79,6 @@ export default function Home() {
             </div>
             <div className="mt-12"><ServiceExplorer /></div>
             <div className="mt-6"><LiveStats r2={m.r2} mae={m.mae} rows={modelMeta.trained_rows} /></div>
-            <p className="mt-3 text-xs text-muted-foreground">Demo data: centres, citizens and historical visits are fictional. Model metrics are measured on simulated data only.</p>
           </div>
         </section>
 
