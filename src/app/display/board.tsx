@@ -14,17 +14,14 @@ type Feed = {
   openCounters: number[];
 };
 
-// "liquid glass": translucent fill, heavy blur, hairline border, inner top highlight
-const glass =
-  "border border-white/15 bg-white/[0.06] backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_24px_60px_-28px_rgba(0,0,0,0.7)]";
-const spring = { type: "spring", stiffness: 260, damping: 30 } as const;
+const EASE = [0.16, 1, 0.3, 1] as const; // exponential ease-out
 
 export default function DisplayBoard({ centreId }: { centreId: string }) {
   const { data, error, channel } = useLive<Feed>(`/api/display?centreId=${centreId}`, { pollMs: 10_000 });
   const reduce = useReducedMotion();
   const [clock, setClock] = useState("");
-  const [flash, setFlash] = useState<string | null>(null);
-  const prev = useRef<string[]>([]);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const prev = useRef<string[] | null>(null);
 
   useEffect(() => {
     const tick = () => setClock(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }));
@@ -33,49 +30,41 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
     return () => clearInterval(i);
   }, []);
 
-  // glow a newly called token for a few seconds
+  // the one authored moment: a token that has just been called
   useEffect(() => {
     if (!data) return;
     const now = data.serving.map((s) => s.token);
-    const fresh = now.find((t) => !prev.current.includes(t));
-    if (fresh && prev.current.length) {
-      setFlash(fresh);
-      setTimeout(() => setFlash(null), 6000);
+    const called = prev.current ? now.find((t) => !prev.current!.includes(t)) : undefined;
+    if (called) {
+      setFresh(called);
+      const t = setTimeout(() => setFresh(null), 8000);
+      prev.current = now;
+      return () => clearTimeout(t);
     }
     prev.current = now;
   }, [data]);
 
-  const slideIn = (dx: number) =>
-    reduce
-      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-      : { initial: { opacity: 0, x: dx }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -dx } };
+  // most recent call first; size steps down as more counters are busy
+  const serving = data ? [...data.serving].reverse() : [];
+  const big = serving.length <= 1 ? "text-[clamp(6rem,13vw,12rem)]" : serving.length === 2 ? "text-[clamp(4.5rem,8.5vw,8rem)]" : "text-[clamp(3.5rem,6vw,6rem)]";
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-[#1a1312] text-paper">
-      {/* soft colour fields behind the glass */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 -left-32 size-[38rem] rounded-full bg-[#916B66]/35 blur-[120px]" />
-        <div className="absolute top-1/3 -right-40 size-[42rem] rounded-full bg-[#C39E99]/25 blur-[140px]" />
-        <div className="absolute -bottom-48 left-1/3 size-[34rem] rounded-full bg-[#523E3B]/60 blur-[120px]" />
-      </div>
-
-      <div className="relative flex min-h-dvh flex-col p-6 lg:p-10">
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <LogoMark className="size-10" />
-            <div>
-              <p className="font-display text-2xl font-semibold lg:text-3xl">{data?.centre.name ?? brand.name}</p>
-              <p className="text-sm text-rose">{brand.tagline}</p>
-            </div>
+    <div className="min-h-dvh bg-[#171110] text-paper selection:bg-clay/40 [background-image:radial-gradient(70%_60%_at_85%_0%,rgba(145,107,102,0.32),transparent_70%)]">
+      <div className="flex min-h-dvh flex-col px-[4vw] py-[3.5vh]">
+        <header className="flex items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <LogoMark className="size-11" />
+            <h1 className="font-display text-[clamp(1.5rem,2.4vw,2.5rem)] font-semibold tracking-[-0.02em]">{data?.centre.name ?? brand.name}</h1>
           </div>
-          <div className="flex items-center gap-5">
-            <span className={`flex items-center gap-2 text-sm ${channel === "realtime" ? "text-[#8fd1a8]" : "text-rose"}`}>
-              <span className="size-2 animate-pulse-soft rounded-full bg-current" /> {channel === "realtime" ? "Live" : "Syncing"}
+          <div className="flex items-center gap-6">
+            <span className={`flex items-center gap-2 text-base ${channel === "realtime" ? "text-[#9fd6b2]" : "text-rose"}`}>
+              <span className="size-2.5 rounded-full bg-current" />
+              {channel === "realtime" ? "Live" : "Reconnecting"}
             </span>
-            <span className="tabular font-display text-4xl lg:text-5xl">{clock}</span>
+            <span className="tabular font-display text-[clamp(2.25rem,3.6vw,3.5rem)] leading-none">{clock}</span>
             <button
               onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
-              className={`rounded-xl p-3 transition hover:bg-white/10 ${glass}`}
+              className="rounded-xl border border-white/15 p-3 text-rose transition-colors hover:bg-white/10 hover:text-paper focus-visible:outline-2 focus-visible:outline-clay"
               aria-label="Toggle full screen"
             >
               <Maximize className="size-5" />
@@ -83,85 +72,85 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
           </div>
         </header>
 
-        {error && !data && <p className="mt-20 text-center text-2xl text-rose">Display offline: {error}</p>}
+        {error && !data && <p className="mt-[20vh] text-center text-3xl text-rose">Display offline. Retrying…</p>}
 
         {data && (
-          <main className="mt-10 grid flex-1 gap-8 lg:grid-cols-2 lg:gap-12">
-            {/* LEFT: up next, compact */}
-            <section className="lg:max-w-xl">
-              <h2 className="mb-4 font-sans text-sm font-medium uppercase tracking-[0.25em] text-clay">Up next</h2>
-              <ol className="space-y-2.5">
+          <main className="mt-[5vh] grid flex-1 grid-cols-1 items-start gap-[3vw] lg:grid-cols-[1fr_2fr]">
+            {/* Up next — a ruled list, one third */}
+            <section aria-labelledby="next-h" className="order-2 lg:order-1">
+              <h2 id="next-h" className="font-display text-[clamp(1.25rem,1.8vw,1.75rem)] font-medium text-clay">Up next</h2>
+              <ol className="mt-4 border-t border-white/12">
                 <AnimatePresence initial={false} mode="popLayout">
-                  {data.upcoming.slice(0, 5).map((u, i) => (
+                  {data.upcoming.slice(0, 6).map((u, i) => (
                     <motion.li
                       key={u.token}
-                      layout
-                      {...slideIn(-40)}
-                      transition={spring}
-                      className={`flex items-center justify-between rounded-2xl px-5 py-3 ${glass}`}
+                      layout={!reduce}
+                      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
+                      transition={{ duration: 0.5, ease: EASE }}
+                      className="flex items-baseline justify-between gap-4 border-b border-white/12 py-[1.6vh]"
                     >
-                      <span className="tabular font-display text-3xl font-semibold">{u.token}</span>
-                      <span className="text-right leading-tight">
-                        <span className="block text-sm text-rose">{u.service}</span>
-                        <span className="tabular text-lg">{i === 0 ? "Next" : u.wait === null ? "—" : `~${Math.round(u.wait)} min`}</span>
+                      <span className="tabular font-display text-[clamp(1.75rem,2.6vw,2.6rem)] font-semibold leading-none">{u.token}</span>
+                      <span className="min-w-0 truncate text-right text-[clamp(0.95rem,1.1vw,1.15rem)] text-rose">
+                        {u.service.split(" ")[0]}
+                        <span className="tabular ml-3 text-paper">{i === 0 ? "Next" : u.wait === null ? "—" : `${Math.max(1, Math.round(u.wait))} min`}</span>
                       </span>
                     </motion.li>
                   ))}
                 </AnimatePresence>
-                {!data.upcoming.length && <li className={`rounded-2xl px-5 py-4 text-lg text-rose ${glass}`}>No one waiting.</li>}
               </ol>
-              {data.upcoming.length > 5 && <p className="mt-3 text-sm text-rose">+{data.upcoming.length - 5} more in the queue</p>}
+              {!data.upcoming.length && <p className="mt-5 text-xl text-rose">No one waiting.</p>}
+              {data.upcoming.length > 6 && <p className="mt-4 text-lg text-rose">and {data.upcoming.length - 6} more</p>}
             </section>
 
-            {/* RIGHT: now serving, centred */}
-            <section className="flex flex-col justify-center">
-              <h2 className="mb-5 font-sans text-sm font-medium uppercase tracking-[0.25em] text-clay">Now serving</h2>
-              <div className="space-y-5">
+            {/* Now serving — two thirds, the single glass sheet */}
+            <section
+              aria-labelledby="now-h"
+              aria-live="polite"
+              className="order-1 rounded-[2.25rem] border border-white/14 bg-white/[0.055] px-[3vw] py-[4vh] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_70px_-30px_rgba(0,0,0,0.8)] backdrop-blur-2xl lg:order-2"
+            >
+              <h2 id="now-h" className="font-display text-[clamp(1.25rem,1.8vw,1.75rem)] font-medium text-clay">Now serving</h2>
+              <div className="mt-[2vh] divide-y divide-white/12">
                 <AnimatePresence initial={false} mode="popLayout">
-                  {data.serving.map((s) => (
+                  {serving.map((s) => (
                     <motion.div
                       key={s.token}
-                      layout
-                      {...slideIn(60)}
-                      transition={spring}
-                      className={`relative flex items-center justify-between overflow-hidden rounded-[2rem] px-10 py-8 ${glass}`}
+                      layout={!reduce}
+                      initial={reduce ? { opacity: 0 } : { opacity: 0, x: 80, filter: "blur(12px)" }}
+                      animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+                      exit={reduce ? { opacity: 0 } : { opacity: 0, x: -60, filter: "blur(8px)" }}
+                      transition={{ duration: 0.8, ease: EASE }}
+                      className="flex items-end justify-between gap-8 py-[2.2vh]"
                     >
-                      {/* glow when freshly called */}
-                      <motion.div
-                        aria-hidden
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#C39E99]/45 to-transparent"
-                        initial={false}
-                        animate={{ opacity: flash === s.token ? 1 : 0 }}
-                        transition={{ duration: 0.8 }}
-                      />
-                      <div className="relative">
-                        <p className="tabular font-display text-7xl font-semibold leading-none xl:text-8xl">{s.token}</p>
-                        <p className="mt-3 text-lg text-rose">{s.service}</p>
+                      <div className="min-w-0">
+                        <p className={`tabular font-display font-semibold leading-[0.9] tracking-[-0.03em] transition-colors duration-700 ${big} ${fresh === s.token ? "text-[#f3dcd7]" : "text-paper"}`}>
+                          {s.token}
+                        </p>
+                        <p className="mt-3 text-[clamp(1.1rem,1.5vw,1.5rem)] text-rose">{s.service}</p>
                       </div>
-                      <div className="relative text-right">
-                        <p className="text-sm uppercase tracking-[0.25em] text-clay">Counter</p>
-                        <p className="tabular font-display text-7xl font-semibold leading-none xl:text-8xl">{s.counter}</p>
+                      <div className="shrink-0 text-right">
+                        <p className="text-[clamp(1rem,1.3vw,1.3rem)] text-rose">Counter</p>
+                        <p className={`tabular font-display font-semibold leading-[0.9] ${big}`}>{s.counter}</p>
                       </div>
                     </motion.div>
                   ))}
                 </AnimatePresence>
-                {!data.serving.length && (
-                  <p className={`rounded-[2rem] px-10 py-10 text-2xl text-rose ${glass}`}>Counters will call the next token shortly.</p>
-                )}
+                {!serving.length && <p className="py-[4vh] text-[clamp(1.5rem,2.4vw,2.25rem)] text-rose">Counters will call the next token shortly.</p>}
               </div>
             </section>
           </main>
         )}
 
         {data && (
-          <footer className={`mt-8 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-2xl px-6 py-3 text-sm ${glass}`}>
+          <footer className="mt-[4vh] flex flex-wrap items-baseline gap-x-10 gap-y-2 border-t border-white/12 pt-[2vh] text-[clamp(1rem,1.2vw,1.25rem)]">
             {data.services.map((s) => (
-              <span key={s.name} className="flex items-center gap-2">
-                <span className="text-rose">{s.name}</span>
-                <span className="tabular">{s.openCounters ? (s.wait === null ? "—" : `~${Math.round(s.wait)} min`) : "Unavailable"}</span>
+              <span key={s.name}>
+                <span className="text-rose">{s.name}</span>{" "}
+                <span className="tabular">{s.openCounters ? (s.wait === null ? "—" : `about ${Math.max(1, Math.round(s.wait))} min`) : "closed"}</span>
               </span>
             ))}
-            <span className="ml-auto text-xs text-paper/50">Estimated waits may change.</span>
+            <span className="ml-auto text-base text-paper/55">Waits are estimates and can change.</span>
           </footer>
         )}
       </div>
