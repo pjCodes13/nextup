@@ -2,10 +2,10 @@ import { ArrowRight, CalendarCheck, Ticket } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Intro } from "@/components/landing/intro";
-import { LiveQueueVisual, LiveStats, ServiceExplorer } from "@/components/landing/live";
+import { HeroFact, HeroVisual, LiveStats, ServiceExplorer } from "@/components/landing/live";
 import { FeatureBento } from "@/components/landing/bento";
 import { Journey } from "@/components/landing/journey";
-import { Enter } from "@/components/landing/motion";
+import { Enter, Underlined } from "@/components/landing/motion";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { brand } from "@/lib/brand";
 
@@ -37,7 +37,7 @@ export default function Home() {
             <div>
               <Enter>
                 <h1 className="text-[clamp(2.6rem,5.6vw,4.8rem)] font-semibold leading-[1.02] text-balance text-ink">
-                  Wait for public services from home, not in the hall.
+                  Wait for public services <span className="whitespace-nowrap"><Underlined>from home</Underlined>,</span> not in the hall.
                 </h1>
               </Enter>
               <Enter delay={0.12}>
@@ -50,10 +50,11 @@ export default function Home() {
                   <ButtonLink href="/citizen" size="lg" className="press h-12 px-6 text-base"><Ticket className="size-4" /> Generate a token</ButtonLink>
                   <ButtonLink href="/citizen#book" size="lg" variant="outline" className="press h-12 bg-card px-6 text-base"><CalendarCheck className="size-4" /> Book an appointment</ButtonLink>
                 </div>
+                <HeroFact />
               </Enter>
             </div>
             <Enter delay={0.3}>
-              <LiveQueueVisual />
+              <HeroVisual />
             </Enter>
           </div>
         </section>
