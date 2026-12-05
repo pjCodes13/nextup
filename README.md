@@ -6,6 +6,19 @@ booking, live queue tracking, staff operations, a public display board, admin an
 
 > Independent hackathon project (PS 02). Not affiliated with any government body. All demo data is fictional.
 
+## Try it
+
+Live site: **https://nextup-hazel.vercel.app** — sign in at **/login** and pick the tab that matches the account.
+
+| Login tab | Email | Password |
+|---|---|---|
+| Staff (Northgate centre) | `staff.northgate@nextup-demo.example` | `lJ9QFuE7YuemTbGN!9a` |
+| Staff (Lakeside centre) | `staff.lakeside@nextup-demo.example` | `vHcLGqUT0JmtJlGd!9a` |
+| Admin | `admin@nextup-demo.example` | `7HLq49EL-tZEf8EX!9a` |
+
+**Citizens:** create your own account on the **Citizen → Register** tab (a confirmation email is sent), or use **Continue with Google**.
+Please don't enter real personal details on this public demo — anyone with the admin login above can see registered citizen records.
+
 ## Stack
 Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui (Base UI) · Framer Motion · GSAP ·
 Supabase (Postgres, Auth, Realtime, RLS) · Recharts · Lucide · Python + NumPy + Pandas + scikit-learn (training only) · Vercel.
