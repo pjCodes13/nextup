@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { brand } from "@/lib/brand";
+import { LoginPeeps, type PeepRole } from "@/components/login-peeps";
 
 type Role = "citizen" | "staff" | "admin";
 const ROLE_LABEL: Record<Role, string> = { citizen: "Citizen", staff: "Staff", admin: "Administrator" };
@@ -124,6 +125,7 @@ function Register() {
 }
 
 export default function LoginPage() {
+  const [role, setRole] = useState<PeepRole>("citizen");
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="flex flex-col px-6 py-8 sm:px-12">
@@ -131,7 +133,7 @@ export default function LoginPage() {
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <h1 className="text-3xl font-semibold text-ink">Sign in to {brand.name}</h1>
           <p className="mt-2 text-muted-foreground">Choose how you use the service centre.</p>
-          <Tabs defaultValue="citizen" className="mt-8">
+          <Tabs value={role} onValueChange={(v) => setRole(v as PeepRole)} className="mt-8">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="citizen">Citizen</TabsTrigger>
               <TabsTrigger value="staff">Staff</TabsTrigger>
@@ -158,6 +160,7 @@ export default function LoginPage() {
       </div>
       <aside className="relative hidden overflow-hidden bg-cocoa p-12 text-paper lg:flex lg:flex-col lg:justify-end">
         <div aria-hidden className="absolute inset-0 opacity-30 [background:radial-gradient(60%_50%_at_70%_20%,#C39E99,transparent)]" />
+        <div className="relative mb-10"><LoginPeeps role={role} /></div>
         <p className="relative font-display text-5xl leading-tight">{brand.tagline}</p>
         <p className="relative mt-4 max-w-md text-rose">
           Take a token from home, see how many people are ahead of you, and arrive when it is nearly your turn.
