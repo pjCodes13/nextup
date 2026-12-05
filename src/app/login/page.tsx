@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Info, Loader2 } from "lucide-react";
@@ -16,7 +15,6 @@ type Role = "citizen" | "staff" | "admin";
 const ROLE_LABEL: Record<Role, string> = { citizen: "Citizen", staff: "Staff", admin: "Administrator" };
 
 function SignIn({ role }: { role: Role }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -37,8 +35,7 @@ function SignIn({ role }: { role: Role }) {
       setBusy(false);
       return setErr(`This account is not ${role === "admin" ? "an" : "a"} ${ROLE_LABEL[role]} account. Use the matching tab.`);
     }
-    router.replace(me.home);
-    router.refresh();
+    window.location.assign(me.home); // full navigation: server reads the fresh session cookie
   };
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
@@ -64,7 +61,6 @@ function SignIn({ role }: { role: Role }) {
 }
 
 function Register() {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [fields, setFields] = useState<Record<string, string[]>>({});
   const [err, setErr] = useState<string | null>(null);
@@ -87,8 +83,7 @@ function Register() {
       return setErr("Account created. Please sign in.");
     }
     toast.success("Account created");
-    router.replace("/profile");
-    router.refresh();
+    window.location.assign("/profile");
   };
   const fe = (k: string) => fields[k]?.[0] && <p className="text-xs text-destructive">{fields[k][0]}</p>;
   return (
