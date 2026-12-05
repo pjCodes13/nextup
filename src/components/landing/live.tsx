@@ -4,7 +4,7 @@ import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motio
 import { ArrowRight, Building2, FileText, Landmark, Zap } from "lucide-react";
 import { useLive } from "@/components/live";
 
-type Pred = { available: boolean; minutes?: number };
+type Pred = { available: boolean; minutes?: number; low?: number; high?: number };
 type Overview = {
   centres: { id: string; code: string; name: string; area: string }[];
   services: { id: string; key: string; name: string; description: string }[];
@@ -27,7 +27,7 @@ function crowd(waiting: number, counters: number) {
   return { label: "Busy", tone: "bg-destructive/10 text-destructive", level: 3 };
 }
 
-const waitText = (p?: Pred) => (!p ? "—" : !p.available ? "Unavailable" : p.minutes! < 1 ? "< 1 min" : `~${Math.round(p.minutes!)} min`);
+const waitText = (p?: Pred) => (!p ? "—" : !p.available ? "Unavailable" : (p.high ?? 0) <= 1 ? "< 1 min" : p.low !== undefined ? `${p.low}–${p.high} min` : `~${Math.round(p.minutes!)} min`);
 
 /** Hero visual: the real queue of the first centre, drawn from live anonymous aggregates. */
 export function LiveQueueVisual() {
