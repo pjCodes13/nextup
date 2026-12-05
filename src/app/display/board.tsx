@@ -75,7 +75,7 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
         {error && !data && <p className="mt-[20vh] text-center text-3xl text-rose">Display offline. Retrying…</p>}
 
         {data && (
-          <main className="mt-[5vh] grid flex-1 grid-cols-1 items-start gap-[3vw] lg:grid-cols-[1fr_2fr]">
+          <main className="my-[3vh] grid flex-1 grid-cols-1 content-center items-center gap-[3vw] lg:grid-cols-[1fr_2fr]">
             {/* Up next — a ruled list, one third */}
             <section aria-labelledby="next-h" className="order-2 lg:order-1">
               <h2 id="next-h" className="font-display text-[clamp(1.25rem,1.8vw,1.75rem)] font-medium text-clay">Up next</h2>
