@@ -3,7 +3,7 @@
 **Phase:** 1 (qualification) — feature-complete locally. Phase 2 NOT started.
 **Updated:** 2026-12-05
 **Supabase project:** `nextup` (ref `rswbrmkdwdcmlemfsmhl`, region ap-south-1). Migrations 0001–0002 applied, seed applied.
-**Deployment:** NOT deployed yet — awaiting user approval for GitHub push + Vercel.
+**Deployment:** LIVE at https://nextup-hazel.vercel.app (Vercel production, verified 2026-12-05: pages, live data, auth guards, all 3 role logins).
 
 ## Completed
 - Schema, RLS, SECURITY DEFINER transactional functions, hardened grants (SELECT only for API roles)
