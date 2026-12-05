@@ -63,3 +63,20 @@ export function Underlined({ children }: { children: React.ReactNode }) {
     </span>
   );
 }
+
+/** Slides content in once when it scrolls into view. */
+export function SlideIn({ children, from = "left", delay = 0, className }: { children: React.ReactNode; from?: "left" | "right" | "up"; delay?: number; className?: string }) {
+  const reduce = useReducedMotion();
+  const offset = from === "left" ? { x: -48 } : from === "right" ? { x: 48 } : { y: 32 };
+  return (
+    <motion.div
+      className={className}
+      initial={reduce ? false : { opacity: 0, ...offset }}
+      whileInView={{ opacity: 1, x: 0, y: 0 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.8, delay, ease: EASE_OUT }}
+    >
+      {children}
+    </motion.div>
+  );
+}
