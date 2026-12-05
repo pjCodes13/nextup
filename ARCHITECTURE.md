@@ -80,12 +80,12 @@ never counted as waiting. "Complete" can auto-assign the next eligible token to 
 ## ML training and inference
 - `ml/train.py`: 140 synthetic days (Mon–Sat, 9:00–17:00), demand curve with morning/afternoon peaks
   and weekday multipliers, lognormal service times per service, lunch/late-day slowdowns, random counter pauses.
-  Targets from a discrete-event FCFS multi-counter simulation → **7,004 observations**.
+  Targets from a discrete-event FCFS multi-counter simulation → **6,856 observations** (half the queue lengths demand-driven, half uniform 0–40 so short queues at every counter count are covered).
 - Features: hour, day_of_week, one-hot service, queue_length, active_counters, avg_service_min.
 - Chronological 70/15/15 split (no leakage). `RandomForestRegressor(n_estimators=40, max_depth=10, min_samples_leaf=8)`.
-- Test (simulated): **MAE 6.36 min, RMSE 14.50 min, R² 0.952**; validation MAE 5.73, R² 0.959.
+- Test (simulated): **MAE 7.84 min, RMSE 13.92 min, R² 0.973**; validation MAE 7.65, RMSE 12.77, R² 0.970. (v1.0.0 predicted ~49 min for an empty one-counter queue because training data lacked short single-counter queues; fixed in v1.1.0.)
 - Export: per-tree `children_left/right, feature, threshold, value` → `model.json`. `predict.ts` walks the
-  trees exactly like sklearn (`x <= threshold` → left). Parity: 200 cases, max diff 1.2e-7 min.
+  trees exactly like sklearn (`x <= threshold` → left). Parity: 200 cases, max diff 1.4e-7 min.
 - Zero open counters → "service unavailable" (no prediction). Inputs outside trained ranges are flagged.
 - Initial predictions are stored at token creation; `staff_complete` writes the actual wait next to it.
 - Slot recommendations: projected queue at slot time (training demand curve + bookings within ±30 min)

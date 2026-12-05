@@ -43,3 +43,4 @@ ml/synthetic_observations.csv
 .env*.local
 !.env.example
 .demo-credentials.local.md
+supabase/.temp

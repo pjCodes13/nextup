@@ -23,10 +23,10 @@ on conflict (centre_id, number) do nothing;
 
 -- appointment slots: next 14 days, Mon–Sat, 09:00–16:30 IST every 30 min, capacity 3
 insert into public.appointment_slots (centre_id, service_type_id, starts_at, capacity)
-select c.id, st.id, (d::date + t)::timestamp at time zone 'Asia/Kolkata', 3
+select c.id, st.id, (d::date + tt.t)::timestamp at time zone 'Asia/Kolkata', 3
 from public.service_centres c
 cross join public.service_types st
 cross join generate_series((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date + 13, interval '1 day') d
-cross join generate_series(time '09:00', time '16:30', interval '30 minutes') t
+cross join (select time '09:00' + n * interval '30 minutes' as t from generate_series(0, 15) n) tt
 where extract(isodow from d) < 7
 on conflict (centre_id, service_type_id, starts_at) do nothing;

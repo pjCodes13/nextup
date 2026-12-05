@@ -35,7 +35,7 @@ function SignIn({ role }: { role: Role }) {
     if (me.role !== role) {
       await sb.auth.signOut();
       setBusy(false);
-      return setErr(`This account is not a ${ROLE_LABEL[role]} account. Use the matching tab.`);
+      return setErr(`This account is not ${role === "admin" ? "an" : "a"} ${ROLE_LABEL[role]} account. Use the matching tab.`);
     }
     router.replace(me.home);
     router.refresh();
