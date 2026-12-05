@@ -133,3 +133,12 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* login queue characters: gentle walking bob */
+@keyframes peep-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.peep-bob {
+  animation: peep-bob 0.7s ease-in-out infinite;
+}
