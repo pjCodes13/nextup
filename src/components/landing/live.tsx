@@ -9,6 +9,7 @@ type Overview = {
   centres: { id: string; code: string; name: string; area: string }[];
   services: { id: string; key: string; name: string; description: string }[];
   rows: { centreId: string; serviceId: string; waiting: number; serving: number; openCounters: number; nowServing: string | null; prediction: Pred }[];
+  servedToday: number;
   updatedAt: string;
 };
 
@@ -147,7 +148,7 @@ export function LiveStats() {
   const { data } = useOverview();
   const waiting = data?.rows.reduce((n, r) => n + r.waiting, 0) ?? 0;
   const counters = data?.rows.reduce((n, r) => Math.max(n, r.openCounters), 0) ?? 0;
-  const serving = data?.rows.reduce((n, r) => n + r.serving, 0) ?? 0;
+  const servedToday = data?.servedToday ?? 0;
   const open = data?.rows.filter((r) => r.prediction.available) ?? [];
   const best = open.length ? open.reduce((a, b) => (a.prediction.minutes! <= b.prediction.minutes! ? a : b)) : null;
   const bestLabel = best
@@ -156,7 +157,7 @@ export function LiveStats() {
   const items = [
     { k: "People waiting now", v: <CountUp to={waiting} />, note: "live, all centres" },
     { k: "Open counters", v: <CountUp to={counters} />, note: "busiest service" },
-    { k: "Being served now", v: <CountUp to={serving} />, note: "at counters across both centres" },
+    { k: "Served today", v: <CountUp to={servedToday} />, note: "citizens helped across both centres" },
     { k: "Shortest wait right now", v: best ? <>~<CountUp to={Math.max(1, Math.round(best.prediction.minutes!))} /> min</> : "—", note: bestLabel },
   ];
   return (
