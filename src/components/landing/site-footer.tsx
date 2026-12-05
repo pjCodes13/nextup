@@ -17,20 +17,25 @@ export function SiteFooter() {
     return () => io.disconnect();
   }, []);
   return (
-    <footer className="border-t border-border bg-paper">
-      <div ref={ref} className="relative h-[42vh] min-h-64 overflow-hidden" aria-hidden="true">
-        {near && <CrowdCanvas src="/crowd/open-peeps.png" rows={15} cols={7} className="absolute inset-x-0 bottom-0 h-full" />}
-      </div>
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 border-t border-border px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
+    <footer className="bg-paper">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-16 pb-6 sm:px-6 md:flex-row md:items-start md:justify-between">
         <div>
           <Logo />
-          <p className="mt-2 max-w-md text-xs text-muted-foreground">{brand.disclaimer}</p>
+          <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">{brand.disclaimer}</p>
         </div>
-        <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-8 gap-y-2 text-sm">
           <Link href="/terms" className="py-2 text-ink underline-offset-4 hover:underline">Terms</Link>
           <Link href="/privacy" className="py-2 text-ink underline-offset-4 hover:underline">Privacy Policy</Link>
           <a href="https://skiper-ui.com" target="_blank" rel="noopener noreferrer" className="py-2 text-muted-foreground underline-offset-4 hover:underline">{brand.crowdCredit}</a>
         </nav>
+      </div>
+      {/* crowd sits flush at the very bottom; top edge fades into the page */}
+      <div
+        ref={ref}
+        aria-hidden="true"
+        className="relative h-[clamp(260px,38vw,440px)] overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,black_28%)]"
+      >
+        {near && <CrowdCanvas src="/crowd/open-peeps.png" rows={15} cols={7} className="absolute inset-x-0 bottom-0 h-full" />}
       </div>
     </footer>
   );
