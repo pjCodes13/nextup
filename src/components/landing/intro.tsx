@@ -12,7 +12,8 @@ export function Intro() {
   const [touch, setTouch] = useState(false);
 
   useEffect(() => {
-    if (sessionStorage.getItem(KEY)) return;
+    const force = new URLSearchParams(window.location.search).has("intro");
+    if (sessionStorage.getItem(KEY) && !force) return;
     setTouch(window.matchMedia("(pointer: coarse)").matches);
     setShow(true);
     document.documentElement.style.overflow = "hidden";
