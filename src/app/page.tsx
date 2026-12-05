@@ -5,11 +5,10 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Intro } from "@/components/landing/intro";
 import { LiveQueueVisual, LiveStats, ServiceExplorer } from "@/components/landing/live";
 import { SiteFooter } from "@/components/landing/site-footer";
-import { modelMeta } from "@/lib/ml/predict";
 import { brand } from "@/lib/brand";
 
 const features = [
-  { icon: BrainCircuit, title: "Wait times from a trained model", body: "A Random Forest trained on 6,800 simulated visits estimates your wait from queue length, open counters, service type and time of day.", span: "lg:col-span-2" },
+  { icon: BrainCircuit, title: "Wait times you can plan around", body: "Your estimate updates as the queue moves, taking into account how many people are ahead, how many counters are open, the service you need and the time of day.", span: "lg:col-span-2" },
   { icon: CalendarCheck, title: "Quieter slots, suggested first", body: "Booking shows the three least crowded times for the day you pick.", span: "" },
   { icon: BellRing, title: "Told when you're next", body: "Your token screen updates the moment staff call the queue forward.", span: "" },
   { icon: FlaskConical, title: "What-if planning for managers", body: "Try more counters or faster service and see the predicted wait change before changing anything on the floor.", span: "" },
@@ -24,7 +23,6 @@ const steps = [
 ];
 
 export default function Home() {
-  const m = modelMeta.metrics.test;
   return (
     <>
       <Intro />
@@ -78,7 +76,7 @@ export default function Home() {
               </div>
             </div>
             <div className="mt-12"><ServiceExplorer /></div>
-            <div className="mt-6"><LiveStats r2={m.r2} mae={m.mae} rows={modelMeta.trained_rows} /></div>
+            <div className="mt-6"><LiveStats /></div>
           </div>
         </section>
 
