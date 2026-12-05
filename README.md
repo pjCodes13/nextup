@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NextUp — Skip the line, Not your turn.
 
-## Getting Started
+Queue and appointment intelligence for public service centres: digital tokens, appointment
+booking, live queue tracking, staff operations, a public display board, admin analytics and
+**real machine-learning wait-time predictions** (Random Forest, trained in Python, served in TypeScript).
 
-First, run the development server:
+> Independent hackathon project (PS 02). Not affiliated with any government body. All demo data is fictional.
 
+## Stack
+Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui (Base UI) · Framer Motion · GSAP ·
+Supabase (Postgres, Auth, Realtime, RLS) · Recharts · Lucide · Python + NumPy + Pandas + scikit-learn (training only) · Vercel.
+
+## Setup
 ```bash
+npm install
+cp .env.example .env.local     # fill in the four values (see below)
+npx tsx scripts/db.ts migrate  # applies supabase/migrations/*.sql
+npx tsx scripts/db.ts seed     # centres, services, counters, slots, demo accounts, demo queue
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Demo account passwords are generated randomly by `seed` and written to `.demo-credentials.local.md`
+(git-ignored). Re-running `seed` rotates them.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment variables
+| Name | Where | Notes |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | browser + server | Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server | anon/publishable key — safe because RLS is on every table |
+| `SUPABASE_SERVICE_ROLE_KEY` | **server only** | used for registration and writing prediction records |
+| `SUPABASE_DB_URL` | local scripts only | session-pooler connection string; not needed on Vercel |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database migrations
+SQL lives in `supabase/migrations`. `scripts/db.ts migrate` applies files in order and records them
+in `public._migrations`. Add new **additive** files (`0002_*.sql`, …); never edit applied ones.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Model training
+```bash
+uv run --python 3.12 --no-project --with numpy --with pandas --with scikit-learn ml/train.py
+npx tsx ml/parity.test.ts   # TypeScript inference must match sklearn (max diff 1e-4)
+```
+Writes `src/lib/ml/model.json` (trees + preprocessing), `model-meta.json` (metrics, version, ranges)
+and `ml/parity_fixtures.json`. The data is simulated and seeded (seed 42), so runs are reproducible.
 
-## Learn More
+## Commands
+| Command | Purpose |
+|---|---|
+| `npm run dev` / `npm run build` / `npm start` | Next.js |
+| `npx tsx scripts/db.ts migrate \| seed` | database |
+| `npx tsx scripts/security-test.ts` | RLS / authorisation / concurrency tests against the real DB |
+| `npx tsx ml/parity.test.ts` | ML parity test |
 
-To learn more about Next.js, take a look at the following resources:
+## Deployment (Vercel)
+1. Push to GitHub, import the repo in Vercel (framework: Next.js).
+2. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` in Project → Settings → Environment Variables.
+3. Deploy. In Supabase → Authentication → URL Configuration, set the Site URL to the Vercel domain.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Known limitations
+- **Phone OTP is not enabled**: no SMS provider is configured. Phone numbers are stored and labelled *unverified*. Adding Twilio in Supabase Auth would enable it.
+- Email is used as the login identifier and is not verified (no email provider configured).
+- The model is trained and evaluated on **simulated** data only; it has not been validated on real queues.
+- API rate limiting is in-memory per server instance (best-effort on serverless). Database constraints are the hard guarantee.
+- Appointment slots are seeded for 14 days; re-run `seed` to extend.
