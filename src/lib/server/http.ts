@@ -9,6 +9,8 @@ const MESSAGES: Record<string, [number, string]> = {
   email_required: [409, "Add your email in your profile before booking."],
   profile_missing: [409, "Complete your profile first."],
   invalid_email: [400, "Enter a valid email address."],
+  invalid_phone: [400, "Enter a phone number with 10–15 digits."],
+  invalid_age: [400, "Enter a valid age."],
   active_token_exists: [409, "You already have an active token."],
   active_appointment_exists: [409, "You already have an active appointment for this service."],
   slot_full: [409, "That slot just filled up. Pick another."],

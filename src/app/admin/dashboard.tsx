@@ -242,7 +242,7 @@ function Simulator({ data }: { data: Data }) {
 
 function Citizens() {
   const [q, setQ] = useState("");
-  const [rows, setRows] = useState<{ id: string; full_name: string; phone: string; phone_verified: boolean; age: number; email: string | null; created_at: string }[] | null>(null);
+  const [rows, setRows] = useState<{ id: string; full_name: string; phone: string | null; phone_verified: boolean; age: number | null; email: string | null; created_at: string }[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -266,7 +266,7 @@ function Citizens() {
               {rows.map((r) => (
                 <tr key={r.id} className="border-t border-border/70">
                   <td className="px-2 py-2 font-medium">{r.full_name}</td>
-                  <td className="tabular px-2">{r.phone} <span className="text-xs text-muted-foreground">{r.phone_verified ? "✓" : "(unverified)"}</span></td>
+                  <td className="tabular px-2">{r.phone ?? "—"} {r.phone && <span className="text-xs text-muted-foreground">{r.phone_verified ? "✓" : "(unverified)"}</span>}</td>
                   <td className="tabular px-2">{r.age}</td>
                   <td className="px-2">{r.email ?? <span className="text-muted-foreground">—</span>}</td>
                   <td className="tabular px-2 text-muted-foreground">{new Date(r.created_at).toLocaleDateString("en-IN")}</td>
