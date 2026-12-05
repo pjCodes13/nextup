@@ -140,5 +140,5 @@
   50% { transform: translateY(-5px); }
 }
 .peep-bob {
-  animation: peep-bob 0.7s ease-in-out infinite;
+  animation: peep-bob 0.5s ease-in-out infinite;
 }

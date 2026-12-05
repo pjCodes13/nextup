@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 /*
  * A little moving queue made from the Open Peeps sprite sheet used by the crowd animation
  * (Skiper UI / openpeeps.com). The sheet is 15 columns x 7 rows; each cell is one character.
- * The front person leaves, everyone steps forward, a new person joins at the back.
+ * Flows left to right: the front person (right, by the counter) leaves, everyone steps forward, a new person joins on the left.
  */
 const COLS = 15;
 const ROWS = 7;
@@ -47,7 +47,7 @@ export function LoginPeeps({ role }: { role: PeepRole }) {
   // the queue advances every few seconds
   useEffect(() => {
     if (reduce) return;
-    const t = setInterval(() => setStart((s) => (s + 1) % pool.length), 3200);
+    const t = setInterval(() => setStart((s) => (s + 1) % pool.length), 2000);
     return () => clearInterval(t);
   }, [reduce, pool.length, role]);
 
@@ -56,22 +56,22 @@ export function LoginPeeps({ role }: { role: PeepRole }) {
   return (
     <div className="relative overflow-hidden rounded-[2rem] bg-paper px-6 pt-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)]">
       {/* counter the queue walks towards */}
-      <div className="absolute top-6 left-6 flex items-center gap-2 rounded-full bg-cocoa px-3 py-1 text-xs font-medium text-paper">
+      <div className="absolute top-6 right-6 flex items-center gap-2 rounded-full bg-cocoa px-3 py-1 text-xs font-medium text-paper">
         <span className="size-1.5 animate-pulse-soft rounded-full bg-[#9fd6b2]" /> Counter open
       </div>
       <div className="flex h-[200px] items-end justify-center">
         <AnimatePresence mode="popLayout" initial={false}>
-          {visible.map((idx, i) => (
+          {[...visible].reverse().map((idx, i, arr) => (
             <motion.div
               key={`${role}-${idx}`}
               layout={!reduce}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, x: 90 }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, x: -90 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, x: -90 }}
-              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, x: 90 }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="-mx-2"
             >
-              <Peep index={idx} front={i === 0} />
+              <Peep index={idx} front={i === arr.length - 1} />
             </motion.div>
           ))}
         </AnimatePresence>
