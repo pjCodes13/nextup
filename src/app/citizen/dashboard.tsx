@@ -12,7 +12,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-type Pred = { available: boolean; minutes?: number; reason?: string; supported?: boolean; warnings?: string[] };
+type Pred = { available: boolean; minutes?: number; low?: number; high?: number; reason?: string; supported?: boolean; warnings?: string[] };
 type Centre = { id: string; code: string; name: string; area: string };
 type Service = { id: string; key: string; name: string; description: string };
 type Token = { id: string; token_number: string; centre_id: string; service_type_id: string; kind: string; status: string; checked_in_at: string };
@@ -26,7 +26,7 @@ type State = {
   appointments: { id: string; ref: string; centreId: string; serviceId: string; status: string; startsAt: string | null }[];
 };
 type Overview = { rows: { centreId: string; serviceId: string; waiting: number; openCounters: number; prediction: Pred }[] };
-type Slot = { id: string; startsAt: string; left: number; available: boolean; projectedQueue: number; predictedWait: number | null };
+type Slot = { id: string; startsAt: string; left: number; available: boolean; projectedQueue: number; predictedWait: number | null; predictedRange: [number, number] | null };
 
 const fmtTime = (s: string) => new Date(s).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
 const fmtDate = (s: string) => new Date(s).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -393,7 +393,7 @@ function BookPanel({ state, onBooked }: { state: State; onBooked: () => void }) 
                           )}
                           <span className="tabular block text-sm font-semibold text-ink">{fmtTime(s.startsAt)}</span>
                           <span className="block text-xs text-muted-foreground">
-                            {s.available ? `~${Math.round(s.predictedWait ?? 0)} min wait · ${s.left} left` : "Full"}
+                            {s.available ? `${s.predictedRange ? `${s.predictedRange[0]}–${s.predictedRange[1]}` : "—"} min wait · ${s.left} left` : "Full"}
                           </span>
                         </button>
                       );
@@ -419,7 +419,7 @@ function BookPanel({ state, onBooked }: { state: State; onBooked: () => void }) 
           {pick && (
             <div className="grid grid-cols-2 gap-3">
               <Stat label="When" value={fmtTime(pick.startsAt)} hint={fmtDate(pick.startsAt)} />
-              <Stat label="Predicted wait" value={pick.predictedWait === null ? "—" : `~${Math.round(pick.predictedWait)} min`} hint={`${pick.left} places left`} />
+              <Stat label="Predicted wait" value={pick.predictedRange ? `${pick.predictedRange[0]}–${pick.predictedRange[1]} min` : "—"} hint={`${pick.left} places left`} />
             </div>
           )}
           {!state.profile.email && <p className="text-sm text-warning">Add your email in your profile first. Booking will be refused without it.</p>}

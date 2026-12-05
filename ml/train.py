@@ -154,6 +154,28 @@ def main():
     )
     model.fit(Xtr, tr.wait_min)
     m_val = metrics(va.wait_min, model.predict(Xva))
+
+    # Prediction ranges from VALIDATION residuals (actual - predicted), bucketed by predicted wait,
+    # because error grows with the size of the wait. 10th-90th percentile -> an ~80% range.
+    p_va = model.predict(Xva)
+    res = va.wait_min.to_numpy() - p_va
+    edges = [10, 25, 50, 100, float('inf')]
+    buckets, lo_edge = [], 0.0
+    for hi_edge in edges:
+        m = (p_va >= lo_edge) & (p_va < hi_edge)
+        r = res[m] if m.sum() >= 30 else res
+        buckets.append({"max": None if hi_edge == float('inf') else hi_edge,
+                        "lo": round(float(np.quantile(r, 0.10)), 3), "hi": round(float(np.quantile(r, 0.90)), 3), "n": int(m.sum())})
+        lo_edge = hi_edge
+    def band(p):
+        for b in buckets:
+            if b["max"] is None or p < b["max"]:
+                return max(0.0, p + b["lo"]), p + b["hi"]
+    p_te = model.predict(Xte)
+    inside = [band(p)[0] <= a <= band(p)[1] for p, a in zip(p_te, te.wait_min)]
+    intervals = {"method": "10th-90th percentile of validation residuals, bucketed by predicted wait",
+                 "nominal": 0.8, "coverage_test": round(float(np.mean(inside)), 3), "buckets": buckets}
+    print("interval coverage on test:", intervals["coverage_test"])
     m_test = metrics(te.wait_min, model.predict(Xte))
     print("validation:", m_val)
     print("test:", m_test)
@@ -187,6 +209,7 @@ def main():
         "service_profile_minutes": {k: v[0] for k, v in SERVICE_PROFILE.items()},
         "split": {"train": len(tr), "validation": len(va), "test": len(te), "method": "chronological 70/15/15"},
         "metrics": {"validation": m_val, "test": m_test},
+        "intervals": intervals,
         "data_note": "Evaluated on simulated (synthetic) queue data only. Not validated on real-world data.",
         "trained_rows": n,
         "data_period": [str(df.ts.min().date()), str(df.ts.max().date())],

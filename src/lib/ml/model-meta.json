@@ -65,6 +65,43 @@
       "n": 1029
     }
   },
+  "intervals": {
+    "method": "10th-90th percentile of validation residuals, bucketed by predicted wait",
+    "nominal": 0.8,
+    "coverage_test": 0.811,
+    "buckets": [
+      {
+        "max": 10,
+        "lo": -2.96,
+        "hi": 3.488,
+        "n": 152
+      },
+      {
+        "max": 25,
+        "lo": -5.016,
+        "hi": 5.121,
+        "n": 217
+      },
+      {
+        "max": 50,
+        "lo": -7.269,
+        "hi": 7.192,
+        "n": 197
+      },
+      {
+        "max": 100,
+        "lo": -12.525,
+        "hi": 15.006,
+        "n": 240
+      },
+      {
+        "max": null,
+        "lo": -26.117,
+        "hi": 31.795,
+        "n": 222
+      }
+    ]
+  },
   "data_note": "Evaluated on simulated (synthetic) queue data only. Not validated on real-world data.",
   "trained_rows": 6856,
   "data_period": [

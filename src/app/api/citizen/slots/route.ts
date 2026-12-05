@@ -47,6 +47,7 @@ export async function GET(req: NextRequest) {
         available: s.capacity > s.booked && at.getTime() > now,
         projectedQueue: queue,
         predictedWait: p.available ? p.minutes : null,
+        predictedRange: p.available ? [p.low, p.high] : null,
       };
     });
     const recommended = rows

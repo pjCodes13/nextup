@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type Pred = { available: boolean; minutes?: number; supported?: boolean; warnings?: string[]; reason?: string };
+type Pred = { available: boolean; minutes?: number; low?: number; high?: number; supported?: boolean; warnings?: string[]; reason?: string };
 type M = { mae: number; rmse: number; r2: number; n: number };
 type Data = {
   overview: { served: number; served_synthetic: number; avg_wait: number | null; open_counters: number; waiting: number; citizens: number; appointments_active: number };
@@ -208,8 +208,8 @@ function Simulator({ data }: { data: Data }) {
         {res ? (
           <>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <Stat label="Current" value={res.current.available ? `${Math.round(res.current.minutes!)}m` : "N/A"} hint={res.current.available ? "predicted" : "no counters"} />
-              <Stat label="Simulated" value={res.simulated.available ? `${Math.round(res.simulated.minutes!)}m` : "N/A"} hint={res.simulated.available ? "predicted" : "no counters"} />
+              <Stat label="Current" value={res.current.available ? `${Math.round(res.current.minutes!)}m` : "N/A"} hint={res.current.available ? `range ${res.current.low}–${res.current.high} min` : "no counters"} />
+              <Stat label="Simulated" value={res.simulated.available ? `${Math.round(res.simulated.minutes!)}m` : "N/A"} hint={res.simulated.available ? `range ${res.simulated.low}–${res.simulated.high} min` : "no counters"} />
               <Stat label="Difference" value={res.diff === null ? "—" : `${res.diff > 0 ? "+" : ""}${res.diff}m`} />
               <Stat label="Improvement" value={res.improvementPct === null ? "—" : `${res.improvementPct}%`} hint={res.improvementPct === null ? "not applicable" : res.improvementPct >= 0 ? "shorter wait" : "longer wait"} />
             </div>

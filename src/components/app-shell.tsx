@@ -80,13 +80,20 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-xl border border-dashed border-rose bg-muted/50 px-4 py-6 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
-export function Wait({ p, size = "md" }: { p: { available: boolean; minutes?: number; reason?: string; supported?: boolean } | null | undefined; size?: "md" | "lg" }) {
+/** "12–18 min" style estimate: an ~80% range from the model's validation errors. */
+export function rangeText(p: { minutes?: number; low?: number; high?: number }) {
+  const m = Math.round(p.minutes ?? 0);
+  if (p.low === undefined || p.high === undefined) return m < 1 ? "< 1 min" : `~${m} min`;
+  if (p.high <= 1) return "< 1 min";
+  return `${p.low}–${p.high} min`;
+}
+
+export function Wait({ p, size = "md" }: { p: { available: boolean; minutes?: number; low?: number; high?: number; reason?: string; supported?: boolean } | null | undefined; size?: "md" | "lg" }) {
   if (!p) return <span className="text-muted-foreground">—</span>;
   if (!p.available) return <span className="text-sm font-medium text-warning">Service unavailable — no open counters</span>;
-  const m = Math.round(p.minutes ?? 0);
   return (
-    <span className={`tabular font-semibold text-ink ${size === "lg" ? "text-4xl" : ""}`}>
-      {m < 1 ? "< 1" : `~${m}`} min
+    <span className={`tabular font-semibold whitespace-nowrap text-ink ${size === "lg" ? "text-4xl" : ""}`} title={`Most likely about ${Math.round(p.minutes ?? 0)} min. The range covers about 8 in 10 waits.`}>
+      {rangeText(p)}
       {p.supported === false && <span className="ml-1 align-super text-[10px] font-medium text-warning" title="Input outside trained range">*</span>}
     </span>
   );

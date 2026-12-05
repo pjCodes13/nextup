@@ -9,8 +9,8 @@ import { brand } from "@/lib/brand";
 type Feed = {
   centre: { name: string };
   serving: { token: string; counter: number | null; service: string }[];
-  upcoming: { token: string; service: string; wait: number | null }[];
-  services: { name: string; waiting: number; openCounters: number; wait: number | null }[];
+  upcoming: { token: string; service: string; wait: number | null; range: [number, number] | null }[];
+  services: { name: string; waiting: number; openCounters: number; wait: number | null; range: [number, number] | null }[];
   openCounters: number[];
 };
 
@@ -94,7 +94,7 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
                       <span className="tabular font-display text-[clamp(1.75rem,2.6vw,2.6rem)] font-semibold leading-none">{u.token}</span>
                       <span className="min-w-0 truncate text-right text-[clamp(0.95rem,1.1vw,1.15rem)] text-rose">
                         {u.service.split(" ")[0]}
-                        <span className="tabular ml-3 text-paper">{i === 0 ? "Next" : u.wait === null ? "—" : `${Math.max(1, Math.round(u.wait))} min`}</span>
+                        <span className="tabular ml-3 text-paper">{i === 0 ? "Next" : u.range ? `${u.range[0]}–${u.range[1]} min` : "—"}</span>
                       </span>
                     </motion.li>
                   ))}
@@ -147,7 +147,7 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
             {data.services.map((s) => (
               <span key={s.name}>
                 <span className="text-rose">{s.name}</span>{" "}
-                <span className="tabular">{s.openCounters ? (s.wait === null ? "—" : `about ${Math.max(1, Math.round(s.wait))} min`) : "closed"}</span>
+                <span className="tabular">{s.openCounters ? (s.range ? `${s.range[0]}–${s.range[1]} min` : "—") : "closed"}</span>
               </span>
             ))}
             <span className="ml-auto text-base text-paper/55">Waits are estimates and can change.</span>

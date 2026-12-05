@@ -19,12 +19,14 @@ export async function GET(req: NextRequest) {
         token: t.token_number,
         service: svcName(t.service_type_id),
         wait: t.prediction.available ? t.prediction.minutes : null,
+        range: t.prediction.available ? [t.prediction.low, t.prediction.high] : null,
       })),
       services: b.perService.map((p) => ({
         name: svcName(p.serviceId),
         waiting: p.waiting,
         openCounters: p.openCounters,
         wait: p.prediction.available ? p.prediction.minutes : null,
+        range: p.prediction.available ? [p.prediction.low, p.prediction.high] : null,
       })),
       openCounters: b.counters.filter((c) => c.is_open).map((c) => c.number),
     });
