@@ -143,15 +143,21 @@ function CountUp({ to, decimals = 0 }: { to: number; decimals?: number }) {
   return <>{v.toFixed(decimals)}</>;
 }
 
-export function LiveStats({ r2, mae, rows }: { r2: number; mae: number; rows: number }) {
+export function LiveStats() {
   const { data } = useOverview();
   const waiting = data?.rows.reduce((n, r) => n + r.waiting, 0) ?? 0;
   const counters = data?.rows.reduce((n, r) => Math.max(n, r.openCounters), 0) ?? 0;
+  const serving = data?.rows.reduce((n, r) => n + r.serving, 0) ?? 0;
+  const open = data?.rows.filter((r) => r.prediction.available) ?? [];
+  const best = open.length ? open.reduce((a, b) => (a.prediction.minutes! <= b.prediction.minutes! ? a : b)) : null;
+  const bestLabel = best
+    ? `${data!.services.find((s) => s.id === best.serviceId)?.name.split(" ")[0]} · ${data!.centres.find((c) => c.id === best.centreId)?.name.split(" ")[0]}`
+    : "no counters open";
   const items = [
     { k: "People waiting now", v: <CountUp to={waiting} />, note: "live, all centres" },
     { k: "Open counters", v: <CountUp to={counters} />, note: "busiest service" },
-    { k: "Model R² (test)", v: <CountUp to={r2} decimals={2} />, note: "simulated data" },
-    { k: "Model error (MAE)", v: <><CountUp to={mae} decimals={1} /> min</>, note: `${rows.toLocaleString("en-IN")} simulated visits` },
+    { k: "Being served now", v: <CountUp to={serving} />, note: "at counters across both centres" },
+    { k: "Shortest wait right now", v: best ? <>~<CountUp to={Math.max(1, Math.round(best.prediction.minutes!))} /> min</> : "—", note: bestLabel },
   ];
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-border bg-border lg:grid-cols-4">
