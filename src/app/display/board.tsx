@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Maximize } from "lucide-react";
 import { LogoMark } from "@/components/brand";
 import { useLive } from "@/components/live";
@@ -14,8 +14,14 @@ type Feed = {
   openCounters: number[];
 };
 
+// "liquid glass": translucent fill, heavy blur, hairline border, inner top highlight
+const glass =
+  "border border-white/15 bg-white/[0.06] backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_24px_60px_-28px_rgba(0,0,0,0.7)]";
+const spring = { type: "spring", stiffness: 260, damping: 30 } as const;
+
 export default function DisplayBoard({ centreId }: { centreId: string }) {
   const { data, error, channel } = useLive<Feed>(`/api/display?centreId=${centreId}`, { pollMs: 10_000 });
+  const reduce = useReducedMotion();
   const [clock, setClock] = useState("");
   const [flash, setFlash] = useState<string | null>(null);
   const prev = useRef<string[]>([]);
@@ -27,7 +33,7 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
     return () => clearInterval(i);
   }, []);
 
-  // highlight newly called tokens
+  // glow a newly called token for a few seconds
   useEffect(() => {
     if (!data) return;
     const now = data.serving.map((s) => s.token);
@@ -39,93 +45,126 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
     prev.current = now;
   }, [data]);
 
+  const slideIn = (dx: number) =>
+    reduce
+      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+      : { initial: { opacity: 0, x: dx }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -dx } };
+
   return (
-    <div className="min-h-dvh bg-[#1f1716] p-6 text-paper lg:p-10">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <LogoMark className="size-10" />
-          <div>
-            <p className="font-display text-3xl font-semibold">{data?.centre.name ?? brand.name}</p>
-            <p className="text-rose">{brand.tagline}</p>
+    <div className="relative min-h-dvh overflow-hidden bg-[#1a1312] text-paper">
+      {/* soft colour fields behind the glass */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-40 -left-32 size-[38rem] rounded-full bg-[#916B66]/35 blur-[120px]" />
+        <div className="absolute top-1/3 -right-40 size-[42rem] rounded-full bg-[#C39E99]/25 blur-[140px]" />
+        <div className="absolute -bottom-48 left-1/3 size-[34rem] rounded-full bg-[#523E3B]/60 blur-[120px]" />
+      </div>
+
+      <div className="relative flex min-h-dvh flex-col p-6 lg:p-10">
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <LogoMark className="size-10" />
+            <div>
+              <p className="font-display text-2xl font-semibold lg:text-3xl">{data?.centre.name ?? brand.name}</p>
+              <p className="text-sm text-rose">{brand.tagline}</p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-6">
-          <span className={`text-sm ${channel === "realtime" ? "text-[#8fd1a8]" : "text-rose"}`}>● {channel === "realtime" ? "Live" : "Syncing"}</span>
-          <span className="tabular font-display text-5xl">{clock}</span>
-          <button
-            onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
-            className="rounded-lg border border-paper/20 p-3 hover:bg-paper/10"
-            aria-label="Toggle full screen"
-          >
-            <Maximize className="size-5" />
-          </button>
-        </div>
-      </header>
+          <div className="flex items-center gap-5">
+            <span className={`flex items-center gap-2 text-sm ${channel === "realtime" ? "text-[#8fd1a8]" : "text-rose"}`}>
+              <span className="size-2 animate-pulse-soft rounded-full bg-current" /> {channel === "realtime" ? "Live" : "Syncing"}
+            </span>
+            <span className="tabular font-display text-4xl lg:text-5xl">{clock}</span>
+            <button
+              onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
+              className={`rounded-xl p-3 transition hover:bg-white/10 ${glass}`}
+              aria-label="Toggle full screen"
+            >
+              <Maximize className="size-5" />
+            </button>
+          </div>
+        </header>
 
-      {error && !data && <p className="mt-20 text-center text-2xl text-rose">Display offline: {error}</p>}
+        {error && !data && <p className="mt-20 text-center text-2xl text-rose">Display offline: {error}</p>}
 
-      {data && (
-        <div className="mt-10 grid gap-8 xl:grid-cols-[1.6fr_1fr]">
-          <section>
-            <h2 className="mb-5 text-2xl font-medium uppercase tracking-[0.2em] text-clay">Now serving</h2>
-            {data.serving.length ? (
-              <div className="grid gap-5 md:grid-cols-2">
-                <AnimatePresence>
+        {data && (
+          <main className="mt-10 grid flex-1 gap-8 lg:grid-cols-2 lg:gap-12">
+            {/* LEFT: up next, compact */}
+            <section className="lg:max-w-xl">
+              <h2 className="mb-4 font-sans text-sm font-medium uppercase tracking-[0.25em] text-clay">Up next</h2>
+              <ol className="space-y-2.5">
+                <AnimatePresence initial={false} mode="popLayout">
+                  {data.upcoming.slice(0, 5).map((u, i) => (
+                    <motion.li
+                      key={u.token}
+                      layout
+                      {...slideIn(-40)}
+                      transition={spring}
+                      className={`flex items-center justify-between rounded-2xl px-5 py-3 ${glass}`}
+                    >
+                      <span className="tabular font-display text-3xl font-semibold">{u.token}</span>
+                      <span className="text-right leading-tight">
+                        <span className="block text-sm text-rose">{u.service}</span>
+                        <span className="tabular text-lg">{i === 0 ? "Next" : u.wait === null ? "—" : `~${Math.round(u.wait)} min`}</span>
+                      </span>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+                {!data.upcoming.length && <li className={`rounded-2xl px-5 py-4 text-lg text-rose ${glass}`}>No one waiting.</li>}
+              </ol>
+              {data.upcoming.length > 5 && <p className="mt-3 text-sm text-rose">+{data.upcoming.length - 5} more in the queue</p>}
+            </section>
+
+            {/* RIGHT: now serving, centred */}
+            <section className="flex flex-col justify-center">
+              <h2 className="mb-5 font-sans text-sm font-medium uppercase tracking-[0.25em] text-clay">Now serving</h2>
+              <div className="space-y-5">
+                <AnimatePresence initial={false} mode="popLayout">
                   {data.serving.map((s) => (
                     <motion.div
                       key={s.token}
                       layout
-                      initial={{ opacity: 0, scale: 0.96 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0 }}
-                      className={`flex items-center justify-between rounded-3xl p-8 transition-colors duration-700 ${flash === s.token ? "bg-paper text-ink" : "bg-paper/10"}`}
+                      {...slideIn(60)}
+                      transition={spring}
+                      className={`relative flex items-center justify-between overflow-hidden rounded-[2rem] px-10 py-8 ${glass}`}
                     >
-                      <div>
-                        <p className="tabular font-display text-8xl font-semibold leading-none">{s.token}</p>
-                        <p className={`mt-3 text-xl ${flash === s.token ? "text-umber" : "text-rose"}`}>{s.service}</p>
+                      {/* glow when freshly called */}
+                      <motion.div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#C39E99]/45 to-transparent"
+                        initial={false}
+                        animate={{ opacity: flash === s.token ? 1 : 0 }}
+                        transition={{ duration: 0.8 }}
+                      />
+                      <div className="relative">
+                        <p className="tabular font-display text-7xl font-semibold leading-none xl:text-8xl">{s.token}</p>
+                        <p className="mt-3 text-lg text-rose">{s.service}</p>
                       </div>
-                      <div className="text-right">
-                        <p className={`text-xl uppercase tracking-widest ${flash === s.token ? "text-umber" : "text-clay"}`}>Counter</p>
-                        <p className="tabular font-display text-8xl font-semibold leading-none">{s.counter}</p>
+                      <div className="relative text-right">
+                        <p className="text-sm uppercase tracking-[0.25em] text-clay">Counter</p>
+                        <p className="tabular font-display text-7xl font-semibold leading-none xl:text-8xl">{s.counter}</p>
                       </div>
                     </motion.div>
                   ))}
                 </AnimatePresence>
+                {!data.serving.length && (
+                  <p className={`rounded-[2rem] px-10 py-10 text-2xl text-rose ${glass}`}>Counters will call the next token shortly.</p>
+                )}
               </div>
-            ) : (
-              <p className="rounded-3xl bg-paper/5 p-10 text-3xl text-rose">Counters will call the next token shortly.</p>
-            )}
-          </section>
+            </section>
+          </main>
+        )}
 
-          <section>
-            <h2 className="mb-5 text-2xl font-medium uppercase tracking-[0.2em] text-clay">Up next</h2>
-            <ol className="space-y-3">
-              {data.upcoming.slice(0, 7).map((u, i) => (
-                <li key={u.token} className="flex items-center justify-between rounded-2xl bg-paper/5 px-6 py-4">
-                  <span className="tabular font-display text-5xl font-semibold">{u.token}</span>
-                  <span className="text-right">
-                    <span className="block text-lg text-rose">{u.service}</span>
-                    <span className="tabular text-2xl">{i === 0 ? "Next" : u.wait === null ? "—" : `~${Math.round(u.wait)} min`}</span>
-                  </span>
-                </li>
-              ))}
-              {!data.upcoming.length && <li className="text-2xl text-rose">No one waiting.</li>}
-            </ol>
-          </section>
-        </div>
-      )}
-
-      {data && (
-        <footer className="mt-10 grid gap-4 border-t border-paper/10 pt-6 md:grid-cols-3">
-          {data.services.map((s) => (
-            <div key={s.name} className="flex items-center justify-between text-xl">
-              <span className="text-rose">{s.name}</span>
-              <span className="tabular">{s.openCounters ? (s.wait === null ? "—" : `~${Math.round(s.wait)} min`) : "Unavailable"} · {s.waiting} waiting</span>
-            </div>
-          ))}
-        </footer>
-      )}
-      <p className="mt-6 text-sm text-paper/50">Wait times are machine-learning estimates and may change.</p>
+        {data && (
+          <footer className={`mt-8 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-2xl px-6 py-3 text-sm ${glass}`}>
+            {data.services.map((s) => (
+              <span key={s.name} className="flex items-center gap-2">
+                <span className="text-rose">{s.name}</span>
+                <span className="tabular">{s.openCounters ? (s.wait === null ? "—" : `~${Math.round(s.wait)} min`) : "Unavailable"}</span>
+              </span>
+            ))}
+            <span className="ml-auto text-xs text-paper/50">Estimated waits may change.</span>
+          </footer>
+        )}
+      </div>
     </div>
   );
 }
