@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-**Phase:** 1 (qualification) — feature-complete locally. Phase 2 NOT started.
+**Phase:** 2 — priorities 1, 2, 6, 7, 8, 9 (user order) DONE and tested; see CONTEXT.md §13.
 **Updated:** 2026-12-05
 **Supabase project:** `nextup` (ref `rswbrmkdwdcmlemfsmhl`, region ap-south-1). Migrations 0001–0002 applied, seed applied.
 **Deployment:** LIVE at https://nextup-hazel.vercel.app (Vercel production, verified 2026-12-05: pages, live data, auth guards, all 3 role logins).

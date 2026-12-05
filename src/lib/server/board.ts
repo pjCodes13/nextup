@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getReference, getStats, predictFromStat } from "./queue";
+import { getReference, getStats, predictFromStat, recommendCounter } from "./queue";
 
 export type BoardToken = {
   id: string;
@@ -38,12 +38,15 @@ export async function loadBoard(sb: SupabaseClient, centreId: string) {
     });
   const perService = services.map((svc) => {
     const stat = stats.find((s) => s.centre_id === centreId && s.service_type_id === svc.id)!;
+    const prediction = predictFromStat(stat, svc.key, stat.waiting).prediction;
+    const closed = counters.data.filter((c) => !c.is_open && (c.service_type_id === null || c.service_type_id === svc.id));
     return {
       serviceId: svc.id,
       waiting: stat.waiting,
       openCounters: stat.open_counters,
       avgServiceMin: stat.avg_service_min,
-      prediction: predictFromStat(stat, svc.key, stat.waiting).prediction,
+      prediction,
+      recommendation: recommendCounter(stat, svc.key, prediction, closed),
     };
   });
   return {

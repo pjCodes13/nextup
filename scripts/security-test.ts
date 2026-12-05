@@ -104,6 +104,7 @@ async function main() {
   // ── booking: email required + overbooking under concurrency ──
   const slot = (await db.query(
     "select id from appointment_slots where centre_id=$1 and service_type_id=$2 and starts_at > now() + interval '2 days' and booked=0 order by starts_at limit 1", [lksd, svc])).rows[0].id;
+  await db.query("update profiles set email = null where id = $1", [A.id]); // sign-up now stores the email; clear it to test the rule
   const noEmail = await A.c.rpc("book_appointment", { p_slot: slot });
   check("booking without email rejected", !!noEmail.error && /email_required/.test(noEmail.error.message));
   const bookers = [A, B];

@@ -121,3 +121,20 @@ blush #EDDFDC · rose #DFC9C5 · clay #C39E99 · umber #916B66 · cocoa #523E3B 
   `src/app/reset-password/page.tsx`, login page (Google button, Forgot password, Resend confirmation, client signUp),
   migration `0004_auth_providers.sql` (phone/age nullable for Google users; complete_profile(email, phone, age)).
 - The old `/api/auth/register` route was removed (it bypassed email verification).
+
+## 13. Phase 2 (STARTED 2026-12-05 — user changed the priority order to 1, 2, 6, 7, 8, 9)
+All six are DONE and tested (`npx tsx scripts/phase2-test.ts` → 19/19; `scripts/security-test.ts` → 38/38):
+- **P1 Prediction ranges:** `ml/train.py` stores 10th–90th percentile validation residuals per predicted-wait bucket in
+  `model-meta.json → intervals` (80% nominal, 81.1% measured coverage on test). `predictWait()` returns `low`/`high`;
+  UI shows "12–18 min" everywhere (Wait/rangeText in app-shell, display board, landing, slots, simulator).
+- **P2 Customer care:** table `support_tickets` (migration 0005), `submit_ticket()` (ownership of linked token/appointment,
+  max 5 open), `admin_update_ticket()`. APIs `/api/citizen/support`, `/api/admin/support`. UI: citizen "Help & support" panel,
+  admin "Support" tab (reply + Submitted/In progress/Resolved).
+- **P6 History:** `my_history()` (own tokens + appointments with recorded wait). API `/api/citizen/history`. Citizen "History" panel.
+- **P7 Counter recommendations:** `recommendCounter()` in `src/lib/server/queue.ts` (threshold 20 min, needs a closed eligible counter);
+  shown on staff desk service cards with an "Open counter N" button (staff must click) and as an admin live-queue "Suggestion" column.
+- **P8 Advance alerts:** citizen dashboard, in-app only: ~15 min away, 1 ahead, next, called. Each fires once per token (localStorage key
+  `nextup:alert:<token>:<stage>`). No SMS/email is claimed.
+- **P9 Rescheduling:** `reschedule_appointment()` locks both slots in fixed order, all-or-nothing (full slot → original kept).
+  API `/api/citizen/appointments/reschedule`; "Reschedule" button + dialog on citizen appointments.
+Not done (not requested): P3 multilingual, P4 QR passes, P5 heatmap, P10 missed-token recovery, extras.
