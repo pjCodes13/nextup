@@ -21,7 +21,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 SEED = 42
-MODEL_VERSION = "rf-v1.0.0"
+MODEL_VERSION = "rf-v1.1.0"
 OUT = Path(__file__).resolve().parent.parent / "src" / "lib" / "ml"
 rng = np.random.default_rng(SEED)
 
@@ -102,7 +102,8 @@ def generate(days: int = 140, per_day_target: int = 58) -> pd.DataFrame:
             lam = hourly_demand(h, dow)
             # queue builds with demand and service time, shrinks with counters
             mean_q = lam * 9.0 * (avg_svc / 9.0) * (2.5 / counters) ** 0.6
-            q = int(np.clip(rng.poisson(mean_q), 0, 60))
+            # half demand-driven, half uniform: covers short queues at every counter count
+            q = int(np.clip(rng.poisson(mean_q), 0, 60)) if rng.random() < 0.5 else int(rng.integers(0, 41))
             wait = simulate_wait(q, counters, avg_svc, cv, slowdown(h, dow))
             rows.append({
                 "ts": date + pd.Timedelta(hours=float(h)),

@@ -1,5 +1,5 @@
 {
-  "version": "rf-v1.0.0",
+  "version": "rf-v1.1.0",
   "algorithm": "RandomForestRegressor",
   "params": {
     "n_estimators": 40,
@@ -25,7 +25,7 @@
   "supported_ranges": {
     "queue_length": [
       0.0,
-      52.0
+      46.0
     ],
     "active_counters": [
       1.0,
@@ -33,7 +33,7 @@
     ],
     "avg_service_min": [
       3.0,
-      17.989
+      18.68
     ],
     "hour": [
       9.0,
@@ -46,27 +46,27 @@
     "utility": 6.0
   },
   "split": {
-    "train": 4902,
-    "validation": 1051,
-    "test": 1051,
+    "train": 4799,
+    "validation": 1028,
+    "test": 1029,
     "method": "chronological 70/15/15"
   },
   "metrics": {
     "validation": {
-      "mae": 5.725,
-      "rmse": 12.415,
-      "r2": 0.9594,
-      "n": 1051
+      "mae": 7.65,
+      "rmse": 12.766,
+      "r2": 0.9696,
+      "n": 1028
     },
     "test": {
-      "mae": 6.362,
-      "rmse": 14.504,
-      "r2": 0.9523,
-      "n": 1051
+      "mae": 7.84,
+      "rmse": 13.92,
+      "r2": 0.9732,
+      "n": 1029
     }
   },
   "data_note": "Evaluated on simulated (synthetic) queue data only. Not validated on real-world data.",
-  "trained_rows": 7004,
+  "trained_rows": 6856,
   "data_period": [
     "2026-06-01",
     "2026-10-17"
