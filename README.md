@@ -10,7 +10,7 @@ booking, live queue tracking, staff operations, a public display board, admin an
 
 Live site: **https://nextup-hazel.vercel.app** — sign in at **/login** and pick the tab that matches the account.
 
-**Citizens:** create your own account on the **Citizen → Register** tab (a confirmation email is sent), or use **Continue with Google**.
+**Citizens:** create your own account on the **Citizen → Register** tab (a confirmation email is sent).
 Staff and administrator demo logins are shared privately with judges on request.
 
 ## Stack

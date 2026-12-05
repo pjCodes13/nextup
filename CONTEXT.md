@@ -143,3 +143,9 @@ Not done (not requested): P3 multilingual, P4 QR passes, P5 heatmap, P10 missed-
 240 simulated days → 11,732 rows. Added: month-start (days 1–7) demand surge ×1.25, Saturday half-day (closes 13:30, 60% volume),
 6% no-shows/quick queries, longer document-service tail (mean 13 min, CV 0.55), slower opening (before 9:30).
 Test: MAE 8.92 · RMSE 15.65 · R² 0.965. Prediction ranges cover 78.7% of test waits (80% target). Parity PASS.
+
+## 15. Post-hackathon cleanup (owner's request)
+- Google sign-in REMOVED: provider disabled in Supabase, button and code removed from the login page, Google Cloud project deleted.
+- Gmail SMTP REMOVED: Supabase uses its built-in mailer again (rate-limited, ~2 emails/hour). The Gmail app password was revoked.
+  SMTP_* and GOOGLE_* keys were removed from `.env.local`. To re-enable either, follow §12 with new credentials.
+- The owner's personal NextUp accounts were deleted. Demo accounts remain.
