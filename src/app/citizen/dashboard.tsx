@@ -316,64 +316,97 @@ function BookPanel({ state, onBooked }: { state: State; onBooked: () => void }) 
     }
   };
 
-  const rec = slots?.slots.filter((s) => slots.recommended.includes(s.id)) ?? [];
+  const now = Date.now();
+  const upcoming = slots?.slots.filter((s) => new Date(s.startsAt).getTime() > now) ?? [];
+  const hourOf = (s: Slot) => Number(new Date(s.startsAt).toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }));
+  const groups = [
+    { label: "Morning", items: upcoming.filter((s) => hourOf(s) < 12) },
+    { label: "Afternoon", items: upcoming.filter((s) => hourOf(s) >= 12) },
+  ].filter((g) => g.items.length);
+  const StepLabel = ({ n, children }: { n: number; children: React.ReactNode }) => (
+    <p className="flex items-center gap-2.5 text-sm font-semibold text-ink">
+      <span className="tabular grid size-6 place-items-center rounded-full bg-cocoa text-xs text-paper">{n}</span>
+      {children}
+    </p>
+  );
+
   return (
     <Panel id="book" title="Book an appointment" icon={<CalendarClock className="size-4" />} className="lg:col-span-3">
-      <div className="grid gap-4 md:grid-cols-3">
-        <NativeSelect id="b-centre" label="Service centre" value={centreId} onChange={setCentreId}>
-          {state.centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </NativeSelect>
-        <NativeSelect id="b-service" label="Service" value={serviceId} onChange={setServiceId}>
-          {state.services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </NativeSelect>
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium text-ink">Date</p>
-          <div className="flex gap-1.5 overflow-x-auto pb-1" role="radiogroup" aria-label="Date">
-            {days.map((d) => (
-              <button key={d} role="radio" aria-checked={d === date} onClick={() => setDate(d)}
-                className={`press h-11 shrink-0 rounded-lg border px-3 text-sm transition ${d === date ? "border-cocoa bg-cocoa text-paper" : "border-input bg-card hover:bg-muted"}`}>
-                {new Date(`${d}T12:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric" })}
-              </button>
-            ))}
+      <div className="space-y-7">
+        {/* 1 — where and what */}
+        <div className="space-y-3">
+          <StepLabel n={1}>Choose a centre and service</StepLabel>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <NativeSelect id="b-centre" label="Service centre" value={centreId} onChange={setCentreId}>
+              {state.centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </NativeSelect>
+            <NativeSelect id="b-service" label="Service" value={serviceId} onChange={setServiceId}>
+              {state.services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </NativeSelect>
           </div>
         </div>
-      </div>
 
-      {loading && !slots ? (
-        <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">{Array.from({ length: 16 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
-      ) : err ? (
-        <p className="mt-6 text-sm text-destructive">{err}</p>
-      ) : slots && (
-        <>
-          {rec.length > 0 && (
-            <div className="mt-6 rounded-xl bg-blush/60 p-4">
-              <p className="flex items-center gap-2 text-sm font-medium text-cocoa"><Sparkles className="size-4" /> Least crowded times (projected)</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {rec.map((s) => (
-                  <button key={s.id} onClick={() => setPick(s)} className="lift press rounded-lg border border-clay bg-card px-3 py-2 text-left text-sm">
-                    <span className="tabular font-semibold text-ink">{fmtTime(s.startsAt)}</span>
-                    <span className="ml-2 text-muted-foreground">~{Math.round(s.predictedWait ?? 0)} min wait</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-            {slots.slots.map((s) => {
-              const isRec = slots.recommended.includes(s.id);
+        {/* 2 — day */}
+        <div className="space-y-3">
+          <StepLabel n={2}>Pick a day</StepLabel>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-7" role="radiogroup" aria-label="Date">
+            {days.map((d) => {
+              const dt = new Date(`${d}T12:00:00+05:30`);
+              const on = d === date;
               return (
-                <button key={s.id} disabled={!s.available} onClick={() => setPick(s)}
-                  className={`press rounded-lg border p-2 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${isRec ? "border-clay bg-blush/50" : "border-border bg-card hover:border-clay"}`}>
-                  <span className="tabular block text-sm font-semibold text-ink">{fmtTime(s.startsAt)}</span>
-                  <span className="block text-muted-foreground">{s.available ? `${s.left} left · ~${Math.round(s.predictedWait ?? 0)}m` : s.left === 0 ? "Full" : "Passed"}</span>
+                <button key={d} role="radio" aria-checked={on} onClick={() => setDate(d)}
+                  className={`press flex flex-col items-center rounded-xl border py-2.5 transition ${on ? "border-cocoa bg-cocoa text-paper" : "border-border bg-card text-ink hover:border-clay"}`}>
+                  <span className={`text-xs ${on ? "text-rose" : "text-muted-foreground"}`}>{dt.toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" })}</span>
+                  <span className="tabular text-lg font-semibold leading-tight">{dt.toLocaleDateString("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" })}</span>
                 </button>
               );
             })}
           </div>
-          {slots.slots.length === 0 && <Empty>No slots on this day.</Empty>}
-          <p className="mt-4 text-xs text-muted-foreground">Waits are model predictions from projected demand on simulated history, not guarantees. Appointments join the queue only after check-in at the centre.</p>
-        </>
-      )}
+        </div>
+
+        {/* 3 — time */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <StepLabel n={3}>Choose a time</StepLabel>
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Sparkles className="size-3.5 text-umber" /> Quietest times are marked, based on projected demand
+            </span>
+          </div>
+
+          {loading && !slots ? (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
+          ) : err ? (
+            <p className="text-sm text-destructive">{err}</p>
+          ) : slots && (
+            <>
+              {groups.map((g) => (
+                <div key={g.label}>
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">{g.label}</p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                    {g.items.map((s) => {
+                      const quiet = slots.recommended.includes(s.id);
+                      return (
+                        <button key={s.id} disabled={!s.available} onClick={() => setPick(s)}
+                          className={`press relative rounded-xl border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-40 ${quiet ? "border-umber bg-blush/60 hover:bg-blush" : "border-border bg-card hover:border-clay"}`}>
+                          {quiet && (
+                            <span className="absolute -top-2 right-2 rounded-full bg-umber px-1.5 py-0.5 text-[10px] font-semibold text-paper">Quietest</span>
+                          )}
+                          <span className="tabular block text-sm font-semibold text-ink">{fmtTime(s.startsAt)}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {s.available ? `~${Math.round(s.predictedWait ?? 0)} min wait · ${s.left} left` : "Full"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              {upcoming.length === 0 && <Empty>{slots.slots.length ? "All times have passed for today. Pick another day." : "No times on this day."}</Empty>}
+              <p className="pt-1 text-xs text-muted-foreground">Waits are estimates, not guarantees. Your appointment joins the queue when you check in at the centre.</p>
+            </>
+          )}
+        </div>
+      </div>
 
       <Dialog open={!!pick} onOpenChange={(o) => !o && setPick(null)}>
         <DialogContent>
