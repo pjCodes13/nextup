@@ -5,6 +5,13 @@ import { CrowdCanvas } from "@/components/ui/skiper39";
 import { brand } from "@/lib/brand";
 
 const KEY = "nextup:intro-seen";
+export const INTRO_DONE = "nextup:intro-done";
+
+/** True when the intro overlay will cover the page on this load. */
+export function introWillShow() {
+  if (typeof window === "undefined") return false;
+  return !sessionStorage.getItem(KEY) || new URLSearchParams(window.location.search).has("intro");
+}
 
 /** First visit in a session: full-screen crowd intro. Any key / click / tap enters. */
 export function Intro() {
@@ -25,6 +32,7 @@ export function Intro() {
       sessionStorage.setItem(KEY, "1");
       document.documentElement.style.overflow = "";
       setShow(false);
+      window.dispatchEvent(new Event(INTRO_DONE));
     };
     window.addEventListener("keydown", enter, { once: true });
     window.addEventListener("pointerdown", enter, { once: true });
