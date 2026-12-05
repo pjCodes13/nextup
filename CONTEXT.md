@@ -149,3 +149,5 @@ Test: MAE 8.92 · RMSE 15.65 · R² 0.965. Prediction ranges cover 78.7% of test
 - Gmail SMTP REMOVED: Supabase uses its built-in mailer again (rate-limited, ~2 emails/hour). The Gmail app password was revoked.
   SMTP_* and GOOGLE_* keys were removed from `.env.local`. To re-enable either, follow §12 with new credentials.
 - The owner's personal NextUp accounts were deleted. Demo accounts remain.
+- Email confirmation turned OFF (sign-up logs in immediately). All real user accounts and their data were deleted;
+  only fictional demo accounts (@nextup-demo.example) remain.
