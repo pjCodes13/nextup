@@ -64,7 +64,7 @@ export default function Home() {
                 <ButtonLink href="/citizen#book" size="lg" variant="outline" className="press h-12 bg-card px-6 text-base"><CalendarCheck className="size-4" /> Book an appointment</ButtonLink>
               </div>
               <p className="mt-6 text-sm text-muted-foreground">
-                Predictions average <span className="font-semibold text-ink">{m.mae} min</span> error on held-out simulated data.
+                Predictions average <span className="font-semibold text-ink">{m.mae.toFixed(1)} min</span> error on held-out simulated data.
               </p>
             </div>
             <LiveQueueVisual />

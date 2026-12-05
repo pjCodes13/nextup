@@ -30,7 +30,7 @@ const waitText = (p?: Pred) => (!p ? "—" : !p.available ? "Unavailable" : p.mi
 
 /** Hero visual: the real queue of the first centre, drawn from live anonymous aggregates. */
 export function LiveQueueVisual() {
-  const { data, channel } = useOverview();
+  const { data, channel, error } = useOverview();
   const [ci, setCi] = useState(0);
   const centre = data?.centres[ci];
   const rows = data?.rows.filter((r) => r.centreId === centre?.id) ?? [];
@@ -50,7 +50,8 @@ export function LiveQueueVisual() {
         </span>
       </div>
       <div className="space-y-2 p-3">
-        {!data &&
+        {!data && error && <p className="rounded-2xl bg-muted/60 p-6 text-sm text-muted-foreground">Live queue data is unavailable right now. Please try again shortly.</p>}
+        {!data && !error &&
           Array.from({ length: 3 }, (_, i) => <div key={i} className="h-[92px] animate-pulse rounded-2xl bg-muted" />)}
         {rows.map((r) => {
           const svc = data!.services.find((s) => s.id === r.serviceId)!;
