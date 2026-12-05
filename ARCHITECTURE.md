@@ -51,7 +51,7 @@ scripts/            db.ts (migrate/seed), security-test.ts
 ## API endpoints
 | Method/path | Role | Notes |
 |---|---|---|
-| GET `/api/public/overview` | anyone | aggregate counts, predicted waits; 60/min/IP |
+| GET `/api/public/overview` | anyone | aggregate counts, predicted waits, served-today total (`public_served_today()`, synthetic excluded); 60/min/IP |
 | POST `/api/auth/register` | anyone | 5/10 min/IP |
 | GET `/api/me` | any | trusted role + home route |
 | GET/POST `/api/profile` | citizen | email required before booking |
