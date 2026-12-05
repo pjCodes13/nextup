@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Brand palette (centralised; mirrored in src/lib/brand.ts)
+   blush #EDDFDC · rose #DFC9C5 · clay #C39E99 · umber #916B66 · cocoa #523E3B */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-display);
+  --font-display: var(--font-display);
+  --color-blush: #eddfdc;
+  --color-rose: #dfc9c5;
+  --color-clay: #c39e99;
+  --color-umber: #916b66;
+  --color-cocoa: #523e3b;
+  --color-paper: #fbf7f6;
+  --color-ink: #2a1f1d;
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: #fbf7f6;
+  --foreground: #2a1f1d;
+  --card: #ffffff;
+  --card-foreground: #2a1f1d;
+  --popover: #ffffff;
+  --popover-foreground: #2a1f1d;
+  --primary: #523e3b;
+  --primary-foreground: #fbf7f6;
+  --secondary: #eddfdc;
+  --secondary-foreground: #3d2e2b;
+  --muted: #f4ecea;
+  --muted-foreground: #6b524e;
+  --accent: #eddfdc;
+  --accent-foreground: #3d2e2b;
+  --destructive: #b3261e;
+  --success: #2f6b4a;
+  --warning: #a2611a;
+  --border: #e5d5d1;
+  --input: #dfc9c5;
+  --ring: #916b66;
+  --chart-1: #523e3b;
+  --chart-2: #c39e99;
+  --chart-3: #916b66;
+  --chart-4: #dfc9c5;
+  --chart-5: #2f6b4a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: #dfc9c5;
+  }
+}
+
+/* interaction layer: lift linked cards, press buttons */
+@layer components {
+  .lift {
+    transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 180ms ease;
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px -14px rgb(82 62 59 / 0.35);
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.animate-pulse-soft {
+  animation: pulse-soft 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
