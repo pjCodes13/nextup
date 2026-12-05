@@ -6,9 +6,9 @@ Do NOT rebuild anything from scratch — the app is finished for Phase 1 and ful
 ---
 
 ## 1. Where the project lives
-- **MAIN working copy (complete — use this):** `C:\Users\dell\OneDrive\Desktop\NextUp\` — a git clone of the repo
+- **MAIN working copy (complete — use this):** `%USERPROFILE%\OneDrive\Desktop\NextUp\` — a git clone of the repo
   PLUS the git-ignored secret files (`.env.local`, `.demo-credentials.local.md`), `node_modules` installed, linked to Vercel (`.vercel/`).
-  Hand this folder to the next tool. (An older partial copy at `C:\Users\dell\Documents\NextUp\` lacks .git and .env — ignore it.)
+  Hand this folder to the next tool. (An older partial copy at `%USERPROFILE%\Documents\NextUp\` lacks .git and .env — ignore it.)
 - **GitHub (private, code only, no secrets):** https://github.com/pjCodes13/nextup — branch `main`.
 - **LIVE (Vercel production):** https://nextup-hazel.vercel.app — Vercel project `pjcodes13/nextup`, deployed from the Desktop folder with
   `vercel deploy --prod --yes`. Env vars set on Vercel (production): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY (type config — public
@@ -40,7 +40,7 @@ Demo accounts (emails, all `@nextup-demo.example`): `admin@`, `staff.northgate@`
 ## 5. Run it (Windows)
 PowerShell blocks `npx.ps1`/`npm.ps1` — use Git Bash, or `npx.cmd` / `npm.cmd` in PowerShell.
 ```
-cd C:\Users\dell\OneDrive\Desktop\NextUp
+cd %USERPROFILE%\OneDrive\Desktop\NextUp
 npm install                          # node_modules is not in git; reinstall if missing
 npm run dev                          # http://localhost:3000 (or next free port)
 npx tsx scripts/db.ts migrate        # apply new supabase/migrations/*.sql (tracked in public._migrations)
