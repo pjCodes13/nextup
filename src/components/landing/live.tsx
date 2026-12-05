@@ -105,7 +105,7 @@ export function ServiceExplorer() {
         const on = s.id === active;
         const rows = data!.rows.filter((r) => r.serviceId === s.id);
         return (
-          <motion.button key={s.id} onClick={() => setSvcId(s.id)} aria-pressed={on} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: data!.services.indexOf(s) * 0.08, ease: [0.16, 1, 0.3, 1] }}
+          <motion.button key={s.id} onClick={() => setSvcId(s.id)} aria-pressed={on} initial={{ opacity: 0, x: 60 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.8, delay: data!.services.indexOf(s) * 0.12, ease: [0.16, 1, 0.3, 1] }}
             className={`lift press group flex flex-col rounded-3xl border p-6 text-left transition-colors ${on ? "border-cocoa bg-cocoa text-paper" : "border-border bg-card"}`}>
             <span className={`grid size-11 place-items-center rounded-2xl ${on ? "bg-paper/10" : "bg-blush text-cocoa"}`}><Icon className="size-5" /></span>
             <span className="mt-6 font-display text-2xl font-semibold">{s.name}</span>
@@ -115,13 +115,13 @@ export function ServiceExplorer() {
                 const c = crowd(r.waiting, r.openCounters);
                 const centre = data!.centres.find((x) => x.id === r.centreId)!;
                 return (
-                  <span key={r.centreId} className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm ${on ? "bg-paper/10" : "bg-muted/70"}`}>
+                  <motion.span key={r.centreId + String(on)} initial={on ? { opacity: 0, x: -16 } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45, delay: on ? rows.indexOf(r) * 0.08 : 0, ease: [0.16, 1, 0.3, 1] }} className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm ${on ? "bg-paper/10" : "bg-muted/70"}`}>
                     <span>{centre.name.split(" ")[0]}</span>
                     <span className="flex items-center gap-2">
                       <motion.span key={waitText(r.prediction)} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="tabular font-semibold">{waitText(r.prediction)}</motion.span>
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${on ? "bg-paper/15 text-paper" : c.tone}`}>{c.label}</span>
                     </span>
-                  </span>
+                  </motion.span>
                 );
               })}
             </span>

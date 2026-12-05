@@ -5,7 +5,7 @@ import { Intro } from "@/components/landing/intro";
 import { HeroFact, HeroVisual, LiveStats, ServiceExplorer } from "@/components/landing/live";
 import { FeatureBento } from "@/components/landing/bento";
 import { Journey } from "@/components/landing/journey";
-import { Enter, Underlined } from "@/components/landing/motion";
+import { Enter, SlideIn, Underlined } from "@/components/landing/motion";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { brand } from "@/lib/brand";
 
@@ -60,14 +60,16 @@ export default function Home() {
         </section>
 
         {/* SERVICES */}
-        <section id="services" className="scroll-mt-16 border-t border-border bg-card/40 py-24">
+        <section id="services" className="scroll-mt-16 overflow-x-clip border-t border-border bg-card/40 py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <SlideIn from="left">
             <div className="max-w-2xl">
               <h2 className="text-4xl font-semibold text-balance text-ink sm:text-5xl">Services and how busy they are right now</h2>
               <p className="mt-4 text-muted-foreground">Pick a service to compare centres. Counts are anonymous totals; no one&apos;s details are shown.</p>
             </div>
+            </SlideIn>
             <div className="mt-12"><ServiceExplorer /></div>
-            <div className="mt-6"><LiveStats /></div>
+            <SlideIn from="up" delay={0.2} className="mt-6"><LiveStats /></SlideIn>
           </div>
         </section>
 
