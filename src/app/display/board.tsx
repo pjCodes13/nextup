@@ -129,7 +129,7 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
                         </p>
                         <p className="mt-3 text-[clamp(1.1rem,1.5vw,1.5rem)] text-rose">{s.service}</p>
                       </div>
-                      <div className="-mt-[1.5vh] shrink-0 text-right">
+                      <div className="-mt-[4vh] shrink-0 text-right">
                         <p className="text-[clamp(1rem,1.3vw,1.3rem)] text-rose">Counter</p>
                         <p className={`tabular font-display font-semibold leading-[0.9] ${big}`}>{s.counter}</p>
                       </div>
