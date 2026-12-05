@@ -41,3 +41,25 @@ export function useLoop(steps: number, ms: number, still = steps - 1) {
     },
   };
 }
+
+/** Emphasised words with a hand-drawn underline that draws once on load. */
+export function Underlined({ children }: { children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <span className="relative inline-block whitespace-nowrap italic text-umber">
+      {children}
+      <svg aria-hidden viewBox="0 0 300 16" preserveAspectRatio="none" className="absolute -bottom-[0.12em] left-0 h-[0.22em] w-full overflow-visible">
+        <motion.path
+          d="M3 11 C 70 4, 150 3, 297 8"
+          fill="none"
+          stroke="#C39E99"
+          strokeWidth="5"
+          strokeLinecap="round"
+          initial={reduce ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 1.1, delay: 0.55, ease: EASE_OUT }}
+        />
+      </svg>
+    </span>
+  );
+}
