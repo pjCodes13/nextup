@@ -6,13 +6,15 @@ Do NOT rebuild anything from scratch — the app is finished for Phase 1 and ful
 ---
 
 ## 1. Where the project lives
-- **Local backup folder (use this — it includes secrets and demo passwords):**
-  `C:\Users\dell\Documents\NextUp\nextup\`  ← the Next.js project root (open THIS folder)
-  The parent `C:\Users\dell\Documents\NextUp\` also holds `.claude\launch.json` (dev-server preview config).
-- **GitHub (private, code only, no secrets):** https://github.com/pjCodes13/nextup — branch `main`.
-- **Supabase project:** name `nextup`, ref `rswbrmkdwdcmlemfsmhl`, region ap-south-1 (Mumbai),
+- **MAIN working copy (complete — use this):**  — a git clone of the repo
+  PLUS the git-ignored secret files (, ),  installed, linked to Vercel ().
+  Hand this folder to the next tool. (An older partial copy at  lacks .git/.env — ignore it.)
+- **GitHub (private, code only, no secrets):** https://github.com/pjCodes13/nextup — branch .
+- **LIVE (Vercel production):** https://nextup-hazel.vercel.app — project , deployed from the Desktop folder with
+  . Env vars set on Vercel (production): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY (type config — it is
+  public by design, protected by RLS), SUPABASE_SERVICE_ROLE_KEY. SUPABASE_DB_URL is local-only. Redeploy after changes with the same command.
+- **Supabase project:** name , ref , region ap-south-1 (Mumbai),
   dashboard https://supabase.com/dashboard/project/rswbrmkdwdcmlemfsmhl
-- **Vercel:** NOT deployed yet. The user must approve before you deploy (user is logged in to Vercel CLI as `pjcodes13`).
 
 ## 2. What this is
 **NextUp** — tagline "Skip the line, Not your turn." Hackathon PS 02: Queue & Appointment Intelligence
@@ -101,7 +103,7 @@ blush #EDDFDC · rose #DFC9C5 · clay #C39E99 · umber #916B66 · cocoa #523E3B 
 - Appointment slots seeded for 14 days from the last seed — re-run seed to extend.
 
 ## 11. Next steps
-1. On user approval, deploy to Vercel: set env vars `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-   `SUPABASE_SERVICE_ROLE_KEY` (NOT `SUPABASE_DB_URL`); deploy; then Supabase → Authentication → URL Configuration →
-   Site URL = the Vercel domain. Re-test all 3 roles + display on the live URL.
-2. Update PROJECT_STATUS.md after every change.
+1. Deployed and verified live (pages 200, live data, private APIs 401 without login, all 3 role logins work, non-admins 403 on citizen records).
+2. Optional: Supabase → Authentication → URL Configuration → Site URL = https://nextup-hazel.vercel.app (only matters if email links are ever enabled).
+3. For the demo: replay the intro at https://nextup-hazel.vercel.app/?intro . Demo passwords are in  (Desktop folder).
+4. Wait for "I GOT SELECTED — START PHASE 2" before any Phase 2 work. Update PROJECT_STATUS.md after every change, push to GitHub, redeploy.
