@@ -158,7 +158,7 @@ export default function LoginPage() {
           <Link href="/privacy" className="underline-offset-4 hover:underline">Privacy Policy</Link>
         </p>
       </div>
-      <aside className="relative hidden overflow-hidden bg-cocoa p-12 text-paper lg:flex lg:flex-col lg:justify-end">
+      <aside className="relative hidden overflow-hidden bg-cocoa p-12 text-paper lg:flex lg:flex-col lg:justify-center">
         <div aria-hidden className="absolute inset-0 opacity-30 [background:radial-gradient(60%_50%_at_70%_20%,#C39E99,transparent)]" />
         <div className="relative mb-10"><LoginPeeps role={role} /></div>
         <p className="relative font-display text-5xl leading-tight">{brand.tagline}</p>
