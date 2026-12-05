@@ -121,7 +121,7 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
                       animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
                       exit={reduce ? { opacity: 0 } : { opacity: 0, x: -60, filter: "blur(8px)" }}
                       transition={{ duration: 0.8, ease: EASE }}
-                      className="flex items-end justify-between gap-8 py-[2.2vh]"
+                      className="flex items-start justify-between gap-8 py-[2.2vh]"
                     >
                       <div className="min-w-0">
                         <p className={`tabular font-display font-semibold leading-[0.9] tracking-[-0.03em] transition-colors duration-700 ${big} ${fresh === s.token ? "text-[#f3dcd7]" : "text-paper"}`}>
@@ -129,7 +129,7 @@ export default function DisplayBoard({ centreId }: { centreId: string }) {
                         </p>
                         <p className="mt-3 text-[clamp(1.1rem,1.5vw,1.5rem)] text-rose">{s.service}</p>
                       </div>
-                      <div className="shrink-0 text-right">
+                      <div className="-mt-[1.5vh] shrink-0 text-right">
                         <p className="text-[clamp(1rem,1.3vw,1.3rem)] text-rose">Counter</p>
                         <p className={`tabular font-display font-semibold leading-[0.9] ${big}`}>{s.counter}</p>
                       </div>
