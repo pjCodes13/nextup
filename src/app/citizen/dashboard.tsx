@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { HistoryPanel, RescheduleDialog, SupportPanel } from "./extras";
 
 type Pred = { available: boolean; minutes?: number; low?: number; high?: number; reason?: string; supported?: boolean; warnings?: string[] };
 type Centre = { id: string; code: string; name: string; area: string };
@@ -52,20 +53,41 @@ export default function CitizenDashboard() {
     }
   }, [data, centreId]);
 
-  // in-app notifications when the citizen is next / called
+  // P8 advance alerts, in-app only. Each stage fires once per token (remembered across reloads).
   const active = data?.active;
   const live = data?.live;
+  const [alert, setAlert] = useState<{ stage: string; text: string } | null>(null);
   useEffect(() => {
     if (!active || !live) return;
-    const key = `${active.id}:${active.status}:${live.ahead === 0 ? "next" : ""}`;
-    if (notified.current === key) return;
+    const once = (stage: string, show: () => void) => {
+      const k = `nextup:alert:${active.id}:${stage}`;
+      if (localStorage.getItem(k)) return false;
+      localStorage.setItem(k, "1");
+      show();
+      return true;
+    };
+    const icon = <BellRing className="size-4" />;
     if (active.status === "serving") {
-      toast.success(`It's your turn — go to counter ${live.counterNumber ?? ""}`, { duration: 15000, icon: <BellRing className="size-4" /> });
-    } else if (live.ahead === 0) {
-      toast.info("You're next! Please be near the counters.", { duration: 12000, icon: <BellRing className="size-4" /> });
+      const text = `It's your turn — go to counter ${live.counterNumber ?? ""}.`;
+      once("called", () => toast.success(text, { duration: 15000, icon }));
+      setAlert({ stage: "called", text });
+      return;
     }
-    notified.current = key;
+    if (live.ahead === 0) {
+      once("next", () => toast.info("You're next! Please be near the counters.", { duration: 12000, icon }));
+      setAlert({ stage: "next", text: "You're next. Please stay close to the counters." });
+    } else if (live.ahead === 1) {
+      once("one-ahead", () => toast.info("Only 1 person ahead of you.", { duration: 10000, icon }));
+      setAlert({ stage: "one-ahead", text: "Only 1 person ahead of you. Start heading to the counters." });
+    } else if (live.prediction?.available && (live.prediction.minutes ?? 99) <= 15) {
+      once("15-min", () => toast.info("About 15 minutes to your turn.", { duration: 10000, icon }));
+      setAlert({ stage: "15-min", text: "About 15 minutes to your turn. Good time to set off." });
+    } else {
+      setAlert(null);
+    }
+    notified.current = active.id;
   }, [active, live]);
+  const [reschedule, setReschedule] = useState<State["appointments"][number] | null>(null);
 
   // queue progress: remember how many were ahead when we first saw the token
   const progress = useMemo(() => {
@@ -148,10 +170,10 @@ export default function CitizenDashboard() {
                   <BellRing className="size-5" />
                   <p className="font-medium">It&apos;s your turn. Go to counter {live.counterNumber}.</p>
                 </div>
-              ) : live.ahead === 0 ? (
-                <div className="mb-5 flex items-center gap-3 rounded-xl bg-blush p-4 text-cocoa">
+              ) : alert ? (
+                <div role="status" className="mb-5 flex items-center gap-3 rounded-xl bg-blush p-4 text-cocoa">
                   <BellRing className="size-5 animate-pulse-soft" />
-                  <p className="font-medium">You&apos;re next. Please stay close to the counters.</p>
+                  <p className="font-medium">{alert.text}</p>
                 </div>
               ) : null}
               <div className="flex flex-wrap items-end justify-between gap-6">
@@ -218,7 +240,7 @@ export default function CitizenDashboard() {
         <Panel title="Your appointments" icon={<CalendarClock className="size-4" />}>
           {data.appointments.length ? (
             <ul className="space-y-3">
-              {data.appointments.map((a) => <AppointmentItem key={a.id} a={a} centre={centreName(a.centreId)} service={serviceName(a.serviceId)} onDone={reload} />)}
+              {data.appointments.map((a) => <AppointmentItem key={a.id} a={a} centre={centreName(a.centreId)} service={serviceName(a.serviceId)} onDone={reload} onReschedule={() => setReschedule(a)} />)}
             </ul>
           ) : (
             <Empty>No upcoming appointments.</Empty>
@@ -226,12 +248,15 @@ export default function CitizenDashboard() {
         </Panel>
 
         <BookPanel state={data} onBooked={reload} />
+        <HistoryPanel centres={data.centres} services={data.services} refreshKey={`${data.last?.id ?? ""}:${data.appointments.length}`} />
+        <SupportPanel appointments={data.appointments.map((a) => ({ id: a.id, ref: a.ref }))} activeTokenId={active?.id ?? null} />
       </div>
+      <RescheduleDialog appt={reschedule} onClose={() => setReschedule(null)} onDone={reload} />
     </AppShell>
   );
 }
 
-function AppointmentItem({ a, centre, service, onDone }: { a: State["appointments"][number]; centre: string; service: string; onDone: () => void }) {
+function AppointmentItem({ a, centre, service, onDone, onReschedule }: { a: State["appointments"][number]; centre: string; service: string; onDone: () => void; onReschedule: () => void }) {
   const [busy, setBusy] = useState(false);
   const cancel = async () => {
     setBusy(true);
@@ -257,9 +282,14 @@ function AppointmentItem({ a, centre, service, onDone }: { a: State["appointment
       {a.startsAt && <p className="tabular mt-3 text-sm text-ink">{fmtDate(a.startsAt)} · {fmtTime(a.startsAt)}</p>}
       <p className="mt-1 text-xs text-muted-foreground">Show reference <span className="font-mono font-semibold text-ink">{a.ref}</span> at check-in</p>
       {a.status === "booked" && (
-        <Button variant="ghost" size="sm" className="press mt-2 -ml-2 text-destructive" onClick={cancel} disabled={busy}>
-          {busy && <Loader2 className="size-4 animate-spin" />} Cancel appointment
-        </Button>
+        <div className="mt-2 -ml-2 flex flex-wrap gap-1">
+          <Button variant="ghost" size="sm" className="press text-cocoa" onClick={onReschedule}>
+            <CalendarClock className="size-3.5" /> Reschedule
+          </Button>
+          <Button variant="ghost" size="sm" className="press text-destructive" onClick={cancel} disabled={busy}>
+            {busy && <Loader2 className="size-4 animate-spin" />} Cancel appointment
+          </Button>
+        </div>
       )}
     </li>
   );

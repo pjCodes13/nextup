@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CalendarCheck, Check, ChevronRight, DoorClosed, DoorOpen, Loader2, Megaphone, MonitorPlay, SkipForward, Ticket, Users } from "lucide-react";
+import { CalendarCheck, Check, ChevronRight, DoorClosed, DoorOpen, Lightbulb, Loader2, Megaphone, MonitorPlay, SkipForward, Ticket, Users } from "lucide-react";
 import { AppShell, Empty, Panel, SyncBadge, Wait } from "@/components/app-shell";
 import { NativeSelect } from "@/components/fields";
 import { post, useLive } from "@/components/live";
@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Pred = { available: boolean; minutes?: number; supported?: boolean };
+type Pred = { available: boolean; minutes?: number; low?: number; high?: number; supported?: boolean };
+type Rec = { counterId: string; counterNumber: number; nowMinutes: number | null; afterMinutes: number; afterRange: [number, number]; improvementPct: number | null } | null;
 type Tok = { id: string; token_number: string; service_type_id: string; kind: string; status: string; counter_id: string | null; checked_in_at: string; called_at: string | null; completed_at: string | null };
 type Board = {
   centre: { id: string; name: string };
@@ -18,7 +19,7 @@ type Board = {
   waiting: (Tok & { ahead: number; prediction: Pred })[];
   serving: Tok[];
   recent: Tok[];
-  perService: { serviceId: string; waiting: number; openCounters: number; avgServiceMin: number; prediction: Pred }[];
+  perService: { serviceId: string; waiting: number; openCounters: number; avgServiceMin: number; prediction: Pred; recommendation: Rec }[];
   appointments: { ref_code: string; service_type_id: string; starts_at: string; status: string }[];
   myCentres: string[];
 };
@@ -93,6 +94,26 @@ export default function StaffDashboard() {
                 <p className="text-xs text-muted-foreground">{p.openCounters} counter{p.openCounters === 1 ? "" : "s"} · {p.avgServiceMin.toFixed(1)} min avg</p>
               </div>
             </div>
+            {p.recommendation && (
+              <div className="mt-4 rounded-xl bg-warning/10 p-3 text-sm">
+                <p className="flex items-start gap-2 text-ink">
+                  <Lightbulb className="mt-0.5 size-4 shrink-0 text-warning" />
+                  <span>
+                    Open counter {p.recommendation.counterNumber}: wait drops to about {p.recommendation.afterRange[0]}–{p.recommendation.afterRange[1]} min
+                    {p.recommendation.improvementPct !== null && <> (<span className="font-semibold">{p.recommendation.improvementPct}% shorter</span>)</>}.
+                  </span>
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="press mt-2 bg-card"
+                  disabled={!!busy}
+                  onClick={() => act(`oc-${p.recommendation!.counterId}`, { action: "open", counterId: p.recommendation!.counterId })}
+                >
+                  <DoorOpen className="size-4" /> Open counter {p.recommendation.counterNumber}
+                </Button>
+              </div>
+            )}
           </div>
         ))}
       </div>

@@ -8,6 +8,7 @@ import { post, useLive } from "@/components/live";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SupportAdmin } from "./support";
 
 type Pred = { available: boolean; minutes?: number; low?: number; high?: number; supported?: boolean; warnings?: string[]; reason?: string };
 type M = { mae: number; rmse: number; r2: number; n: number };
@@ -15,7 +16,7 @@ type Data = {
   overview: { served: number; served_synthetic: number; avg_wait: number | null; open_counters: number; waiting: number; citizens: number; appointments_active: number };
   demand: Record<string, string | number>[];
   centres: { id: string; code: string; name: string }[];
-  live: { centre: string; centre_id: string; service: string; serviceKey: string; service_type_id: string; waiting: number; open_counters: number; avg_service_min: number; prediction: Pred }[];
+  live: { centre: string; centre_id: string; service: string; serviceKey: string; service_type_id: string; waiting: number; open_counters: number; avg_service_min: number; prediction: Pred; recommendation: { counterNumber: number; afterRange: [number, number]; improvementPct: number | null } | null }[];
   predictedVsActual: { i: number; predicted: number; actual: number; synthetic: boolean }[];
   liveMae: number | null;
   liveCount: number;
@@ -43,6 +44,7 @@ export default function AdminDashboard() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="sim">What-if simulator</TabsTrigger>
           <TabsTrigger value="citizens">Citizens</TabsTrigger>
+          <TabsTrigger value="support">Support</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -115,7 +117,7 @@ export default function AdminDashboard() {
               <div className="-mx-2 overflow-x-auto">
                 <table className="w-full min-w-[480px] text-sm">
                   <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <tr><th className="px-2 py-2">Centre</th><th className="px-2">Service</th><th className="px-2">Waiting</th><th className="px-2">Counters</th><th className="px-2">Predicted wait</th></tr>
+                    <tr><th className="px-2 py-2">Centre</th><th className="px-2">Service</th><th className="px-2">Waiting</th><th className="px-2">Counters</th><th className="px-2">Predicted wait</th><th className="px-2">Suggestion</th></tr>
                   </thead>
                   <tbody>
                     {data.live.map((l) => (
@@ -125,6 +127,7 @@ export default function AdminDashboard() {
                         <td className="tabular px-2">{l.waiting}</td>
                         <td className="tabular px-2">{l.open_counters}</td>
                         <td className="px-2"><Wait p={l.prediction} /></td>
+                        <td className="px-2 text-xs">{l.recommendation ? <span className="text-warning">Open counter {l.recommendation.counterNumber} → {l.recommendation.afterRange[0]}–{l.recommendation.afterRange[1]} min{l.recommendation.improvementPct !== null ? ` (−${l.recommendation.improvementPct}%)` : ""}</span> : <span className="text-muted-foreground">—</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -136,6 +139,7 @@ export default function AdminDashboard() {
 
         <TabsContent value="sim"><Simulator data={data} /></TabsContent>
         <TabsContent value="citizens"><Citizens /></TabsContent>
+        <TabsContent value="support"><SupportAdmin /></TabsContent>
       </Tabs>
     </AppShell>
   );

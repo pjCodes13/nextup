@@ -72,3 +72,31 @@ export function projectedQueue(hour: number, dow: number, avgSvc: number, counte
   const base = lam * 9 * (avgSvc / 9) * Math.pow(2.5 / Math.max(counters, 1), 0.6);
   return Math.min(60, Math.round(base + bookedNearby));
 }
+
+/**
+ * P7: suggest opening one more eligible counter when the predicted wait passes a threshold.
+ * Pure advice — counters only change when an authorised staff member clicks.
+ */
+export const RECOMMEND_THRESHOLD_MIN = 20;
+export function recommendCounter(
+  stat: Stat,
+  service: ServiceKey,
+  current: Prediction,
+  closedEligible: { id: string; number: number }[],
+) {
+  if (!closedEligible.length || stat.waiting === 0) return null;
+  // also recommend when no counter is open at all (service unavailable)
+  if (current.available && current.minutes < RECOMMEND_THRESHOLD_MIN) return null;
+  const counter = [...closedEligible].sort((a, b) => a.number - b.number)[0];
+  const after = predictFromStat({ ...stat, open_counters: stat.open_counters + 1 }, service, stat.waiting).prediction;
+  if (!after.available) return null;
+  const now = current.available ? current.minutes : null;
+  return {
+    counterId: counter.id,
+    counterNumber: counter.number,
+    nowMinutes: now,
+    afterMinutes: after.minutes,
+    afterRange: [after.low, after.high] as [number, number],
+    improvementPct: now && now > 0 ? Math.max(0, Math.round(((now - after.minutes) / now) * 100)) : null,
+  };
+}

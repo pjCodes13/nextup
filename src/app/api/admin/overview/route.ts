@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fail, guard, ok } from "@/lib/server/http";
-import { getReference, getStats, predictFromStat } from "@/lib/server/queue";
+import { getReference, getStats, predictFromStat, recommendCounter } from "@/lib/server/queue";
 import { modelMeta } from "@/lib/ml/predict";
 import history from "@/lib/ml/synthetic-history.json";
 
@@ -8,7 +8,7 @@ export async function GET() {
   const v = await guard(["admin"]);
   if (v instanceof NextResponse) return v;
   try {
-    const [{ centres, services }, stats, overview, tokens, records] = await Promise.all([
+    const [{ centres, services }, stats, overview, tokens, records, counters] = await Promise.all([
       getReference(),
       getStats(v.sb),
       v.sb.rpc("admin_overview"),
@@ -16,6 +16,7 @@ export async function GET() {
       v.sb.from("service_records")
         .select("completed_at, actual_wait_min, predicted_wait_min, service_duration_min, is_synthetic, service_type_id, centre_id")
         .order("completed_at", { ascending: false }).limit(60),
+      v.sb.from("counters").select("id, number, centre_id, service_type_id, is_open"),
     ]);
     if (overview.error) throw overview.error;
     if (tokens.error) throw tokens.error;
@@ -27,7 +28,9 @@ export async function GET() {
     }));
     const live = stats.map((s) => {
       const svc = services.find((x) => x.id === s.service_type_id)!;
-      return { ...s, centre: centres.find((c) => c.id === s.centre_id)!.code, service: svc.name, serviceKey: svc.key, prediction: predictFromStat(s, svc.key, s.waiting).prediction };
+      const prediction = predictFromStat(s, svc.key, s.waiting).prediction;
+      const closed = (counters.data ?? []).filter((c) => c.centre_id === s.centre_id && !c.is_open && (c.service_type_id === null || c.service_type_id === s.service_type_id));
+      return { ...s, centre: centres.find((c) => c.id === s.centre_id)!.code, service: svc.name, serviceKey: svc.key, prediction, recommendation: recommendCounter(s, svc.key, prediction, closed) };
     });
     const pva = records.data
       .filter((r) => r.predicted_wait_min !== null)
