@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Info, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,10 +115,6 @@ function Register() {
         <Input id="r-pass" name="password" type="password" autoComplete="new-password" minLength={10} required />
         {fe("password")}
       </div>
-      <p className="flex gap-2 rounded-lg bg-blush/60 p-3 text-xs text-cocoa">
-        <Info className="mt-0.5 size-4 shrink-0" />
-        Phone OTP verification is not available in this demo because no SMS provider is configured. Your number is saved and shown as unverified.
-      </p>
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
       <Button type="submit" className="press h-11 w-full" disabled={busy}>
         {busy && <Loader2 className="size-4 animate-spin" />} Create citizen account
