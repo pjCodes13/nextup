@@ -18,7 +18,7 @@ Pick the login tab that matches the account (Citizen / Staff / Admin).
 
 > These are public demo accounts. All demo citizens, tokens and history are fictional. Do not register on the live
 > demo with real personal details: anyone with the admin login can see registered citizen records.
-> Passwords are regenerated whenever  runs — update this table afterwards.
+> Passwords are regenerated whenever `npx tsx scripts/db.ts seed` runs — update this table afterwards.
 
 ## Stack
 Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui (Base UI) · Framer Motion · GSAP ·
