@@ -18,7 +18,7 @@ export function SiteFooter() {
   }, []);
   return (
     <footer className="bg-paper">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-16 pb-6 sm:px-6 md:flex-row md:items-start md:justify-between">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-8 pb-12 sm:px-6 md:flex-row md:items-start md:justify-between">
         <div>
           <Logo />
           <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">{brand.disclaimer}</p>
