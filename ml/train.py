@@ -21,16 +21,16 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 SEED = 42
-MODEL_VERSION = "rf-v1.1.0"
+MODEL_VERSION = "rf-v1.2.0"
 OUT = Path(__file__).resolve().parent.parent / "src" / "lib" / "ml"
 rng = np.random.default_rng(SEED)
 
 SERVICES = ["documents", "municipal", "utility"]
 # base mean service minutes and coefficient of variation per service type
 SERVICE_PROFILE = {
-    "documents": (12.0, 0.45),
-    "municipal": (9.0, 0.35),
-    "utility": (6.0, 0.30),
+    "documents": (13.0, 0.55),  # long tail: missing papers, attestation queries
+    "municipal": (9.0, 0.40),
+    "utility": (6.0, 0.35),
 }
 FEATURES = [
     "hour",            # decimal hour of day, e.g. 13.5
@@ -59,6 +59,8 @@ def slowdown(hour: float, dow: int) -> float:
         m *= 1.10
     if dow == 0:
         m *= 1.08
+    if hour < 9.5:
+        m *= 1.06  # counters still opening up
     return m
 
 
@@ -80,11 +82,12 @@ def simulate_wait(queue_len: int, counters: int, mean_svc: float, cv: float, mul
     heapq.heapify(free_at)
     for _ in range(queue_len):
         t = heapq.heappop(free_at)
-        heapq.heappush(free_at, t + draw())
+        service = 0.4 if rng.random() < 0.06 else draw()  # no-show / quick query
+        heapq.heappush(free_at, t + service)
     return heapq.heappop(free_at)
 
 
-def generate(days: int = 140, per_day_target: int = 58) -> pd.DataFrame:
+def generate(days: int = 240, per_day_target: int = 58) -> pd.DataFrame:
     rows = []
     start = pd.Timestamp("2026-06-01")  # synthetic calendar
     for d in range(days):
@@ -92,14 +95,16 @@ def generate(days: int = 140, per_day_target: int = 58) -> pd.DataFrame:
         dow = date.day_of_week
         if dow == 6:
             continue  # closed Sundays
-        n = rng.poisson(per_day_target)
-        hours = np.sort(rng.uniform(9.0, 17.0, n))
+        surge = 1.25 if date.day <= 7 else 1.0  # salary-week / month-start rush
+        close = 13.5 if dow == 5 else 17.0      # Saturday half day
+        n = rng.poisson(per_day_target * surge * (0.6 if dow == 5 else 1.0))
+        hours = np.sort(rng.uniform(9.0, close, n))
         for h in hours:
             svc = SERVICES[rng.integers(0, 3)]
             base, cv = SERVICE_PROFILE[svc]
             counters = int(rng.choice([1, 2, 3, 4, 5], p=[0.15, 0.3, 0.3, 0.17, 0.08]))
             avg_svc = float(np.clip(rng.normal(base, base * 0.15), 3, 25))
-            lam = hourly_demand(h, dow)
+            lam = hourly_demand(h, dow) * surge
             # queue builds with demand and service time, shrinks with counters
             mean_q = lam * 9.0 * (avg_svc / 9.0) * (2.5 / counters) ** 0.6
             # half demand-driven, half uniform: covers short queues at every counter count

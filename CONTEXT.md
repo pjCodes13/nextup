@@ -82,7 +82,7 @@ blush #EDDFDC · rose #DFC9C5 · clay #C39E99 · umber #916B66 · cocoa #523E3B 
 - Staff must never receive citizen ids, names, phones, emails or ages. Public/anon endpoints return aggregates only.
 - Roles come only from `user_roles`; sign-up can never grant staff/admin.
 - Service-role key is server-only. No secrets in client code, URLs, logs or git.
-- Don't fabricate metrics. Model metrics are on SIMULATED data only: test MAE 7.84 · RMSE 13.92 · R² 0.973 (val MAE 7.65, R² 0.970).
+- Don't fabricate metrics. Model metrics are on SIMULATED data only: rf-v1.2.0, 11,732 rows — test MAE 8.92 · RMSE 15.65 · R² 0.965 (val MAE 8.47, R² 0.964); interval coverage 78.7% (80% target).
 - Migrations are additive (`0004_*.sql` next); never edit applied ones.
 - Ask the user before pushing, deploying or anything outward-facing. Commit with the attribution line used in git log.
 
@@ -125,7 +125,7 @@ blush #EDDFDC · rose #DFC9C5 · clay #C39E99 · umber #916B66 · cocoa #523E3B 
 ## 13. Phase 2 (STARTED 2026-12-05 — user changed the priority order to 1, 2, 6, 7, 8, 9)
 All six are DONE and tested (`npx tsx scripts/phase2-test.ts` → 19/19; `scripts/security-test.ts` → 38/38):
 - **P1 Prediction ranges:** `ml/train.py` stores 10th–90th percentile validation residuals per predicted-wait bucket in
-  `model-meta.json → intervals` (80% nominal, 81.1% measured coverage on test). `predictWait()` returns `low`/`high`;
+  `model-meta.json → intervals` (80% target; rf-v1.2.0 measured 78.7% on test). `predictWait()` returns `low`/`high`;
   UI shows "12–18 min" everywhere (Wait/rangeText in app-shell, display board, landing, slots, simulator).
 - **P2 Customer care:** table `support_tickets` (migration 0005), `submit_ticket()` (ownership of linked token/appointment,
   max 5 open), `admin_update_ticket()`. APIs `/api/citizen/support`, `/api/admin/support`. UI: citizen "Help & support" panel,
@@ -138,3 +138,8 @@ All six are DONE and tested (`npx tsx scripts/phase2-test.ts` → 19/19; `script
 - **P9 Rescheduling:** `reschedule_appointment()` locks both slots in fixed order, all-or-nothing (full slot → original kept).
   API `/api/citizen/appointments/reschedule`; "Reschedule" button + dialog on citizen appointments.
 Not done (not requested): P3 multilingual, P4 QR passes, P5 heatmap, P10 missed-token recovery, extras.
+
+## 14. Model rf-v1.2.0 (more realistic simulation)
+240 simulated days → 11,732 rows. Added: month-start (days 1–7) demand surge ×1.25, Saturday half-day (closes 13:30, 60% volume),
+6% no-shows/quick queries, longer document-service tail (mean 13 min, CV 0.55), slower opening (before 9:30).
+Test: MAE 8.92 · RMSE 15.65 · R² 0.965. Prediction ranges cover 78.7% of test waits (80% target). Parity PASS.
