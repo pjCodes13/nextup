@@ -1,5 +1,5 @@
 {
-  "version": "rf-v1.1.0",
+  "version": "rf-v1.2.0",
   "algorithm": "RandomForestRegressor",
   "params": {
     "n_estimators": 40,
@@ -25,7 +25,7 @@
   "supported_ranges": {
     "queue_length": [
       0.0,
-      46.0
+      60.0
     ],
     "active_counters": [
       1.0,
@@ -33,7 +33,7 @@
     ],
     "avg_service_min": [
       3.0,
-      18.68
+      20.252
     ],
     "hour": [
       9.0,
@@ -41,71 +41,71 @@
     ]
   },
   "service_profile_minutes": {
-    "documents": 12.0,
+    "documents": 13.0,
     "municipal": 9.0,
     "utility": 6.0
   },
   "split": {
-    "train": 4799,
-    "validation": 1028,
-    "test": 1029,
+    "train": 8212,
+    "validation": 1760,
+    "test": 1760,
     "method": "chronological 70/15/15"
   },
   "metrics": {
     "validation": {
-      "mae": 7.65,
-      "rmse": 12.766,
-      "r2": 0.9696,
-      "n": 1028
+      "mae": 8.467,
+      "rmse": 14.96,
+      "r2": 0.9642,
+      "n": 1760
     },
     "test": {
-      "mae": 7.84,
-      "rmse": 13.92,
-      "r2": 0.9732,
-      "n": 1029
+      "mae": 8.917,
+      "rmse": 15.647,
+      "r2": 0.9651,
+      "n": 1760
     }
   },
   "intervals": {
     "method": "10th-90th percentile of validation residuals, bucketed by predicted wait",
     "nominal": 0.8,
-    "coverage_test": 0.811,
+    "coverage_test": 0.787,
     "buckets": [
       {
         "max": 10,
-        "lo": -2.96,
-        "hi": 3.488,
-        "n": 152
+        "lo": -3.377,
+        "hi": 2.772,
+        "n": 280
       },
       {
         "max": 25,
-        "lo": -5.016,
-        "hi": 5.121,
-        "n": 217
+        "lo": -5.331,
+        "hi": 5.12,
+        "n": 366
       },
       {
         "max": 50,
-        "lo": -7.269,
-        "hi": 7.192,
-        "n": 197
+        "lo": -7.605,
+        "hi": 10.047,
+        "n": 393
       },
       {
         "max": 100,
-        "lo": -12.525,
-        "hi": 15.006,
-        "n": 240
+        "lo": -14.942,
+        "hi": 14.783,
+        "n": 362
       },
       {
         "max": null,
-        "lo": -26.117,
-        "hi": 31.795,
-        "n": 222
+        "lo": -31.106,
+        "hi": 30.71,
+        "n": 359
       }
     ]
   },
   "data_note": "Evaluated on simulated (synthetic) queue data only. Not validated on real-world data.",
-  "trained_rows": 6856,
+  "trained_rows": 11732,
   "data_period": [
     "2026-06-01",
-    "2026-10-17"
+    "2027-01-26"
   ]
 }
