@@ -52,6 +52,10 @@ export async function guard(roles: Role[]): Promise<Viewer | NextResponse> {
 const hits = new Map<string, { n: number; t: number }>();
 export function limited(key: string, max = 20, windowMs = 60_000) {
   const now = Date.now();
+  if (hits.size > 5000) {
+    // drop expired windows so memory cannot grow without bound
+    for (const [k, v] of hits) if (now - v.t > windowMs) hits.delete(k);
+  }
   const h = hits.get(key);
   if (!h || now - h.t > windowMs) {
     hits.set(key, { n: 1, t: now });
