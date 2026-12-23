@@ -4,6 +4,9 @@ Queue and appointment intelligence for public service centres: digital tokens, a
 booking, live queue tracking, staff operations, a public display board, admin analytics and
 **real machine-learning wait-time predictions** (Random Forest, trained in Python, served in TypeScript).
 
+Built by our team for the **Smart Queue Management System** problem statement at my first hackathon,
+where we finished in the **top 5 of 65 teams**.
+
 > Independent hackathon project (PS 02). Not affiliated with any government body. All demo data is fictional.
 
 ## Try it
