@@ -40,7 +40,7 @@ export default function ProfileForm({ profile, loginEmail }: { profile: Profile;
     >
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Panel title={needsDetails ? "Your details" : "Contact email"}>
-          <form onSubmit={submit} className="space-y-4" noValidate>
+          <form method="post" onSubmit={submit} className="space-y-4" noValidate>
             {needsDetails && (
               <div className="grid grid-cols-[1fr_96px] gap-3">
                 <div className="space-y-1.5">

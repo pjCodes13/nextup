@@ -1,227 +1,82 @@
 "use client";
-import { AnimatePresence, motion } from "framer-motion";
-import { BellRing, EyeOff, Minus, Plus } from "lucide-react";
-import { EASE_OUT, useLoop } from "./motion";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
+import { Eye, EyeOff, Megaphone, Minus, Plus, RotateCcw } from "lucide-react";
+import demo from "@/lib/ml/demo.json";
+import { useLive } from "@/components/live";
 
-/* Each tile shows a working fragment of NextUp, not an icon. Loops cycle in ~3 s and restart on hover. */
+const SPRING = { type: "spring", bounce: 0.12, duration: 0.5 } as const;
 
-function Tile({ className = "", title, body, children, onHover, dark = false }: {
-  className?: string; title: string; body: string; children: React.ReactNode; onHover?: () => void; dark?: boolean;
-}) {
+function Tile({ title, className = "", dark = false, children }: { title: string; className?: string; dark?: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
   return (
     <article
-      onMouseEnter={onHover}
-      className={`lift group flex flex-col overflow-hidden rounded-[1.75rem] border ${dark ? "border-cocoa bg-cocoa text-paper" : "border-border bg-card"} ${className}`}
+      ref={ref}
+      onPointerMove={(e) => {
+        const r = ref.current!.getBoundingClientRect();
+        ref.current!.style.setProperty("--x", `${e.clientX - r.left}px`);
+        ref.current!.style.setProperty("--y", `${e.clientY - r.top}px`);
+      }}
+      className={`tile relative flex flex-col overflow-hidden rounded-[1.75rem] border p-6 sm:p-7 ${dark ? "border-cocoa bg-cocoa text-paper" : "border-border bg-card text-ink"} ${className}`}
     >
-      <div className={`relative flex-1 overflow-hidden ${dark ? "" : "bg-[linear-gradient(180deg,#F7EFED,transparent)]"}`}>{children}</div>
-      <div className="px-7 pt-5 pb-7">
-        <h3 className={`font-display text-xl font-semibold ${dark ? "text-paper" : "text-ink"}`}>{title}</h3>
-        <p className={`mt-1.5 max-w-md text-sm leading-6 ${dark ? "text-rose" : "text-muted-foreground"}`}>{body}</p>
-      </div>
+      <h3 className="relative font-display text-xl font-semibold sm:text-2xl">{title}</h3>
+      {children}
     </article>
   );
 }
 
-/* A — a token counting down to "your turn" */
-function TokenTile() {
-  const { step, restart } = useLoop(5, 1400, 4);
-  const ahead = [4, 3, 2, 1, 0][step];
-  const wait = [14, 11, 7, 4, 0][step];
-  const pct = [12, 32, 54, 76, 100][step];
+/** A value that rolls to its next state. */
+function Roll({ k, children, className = "" }: { k: string | number; children: React.ReactNode; className?: string }) {
+  const reduce = useReducedMotion();
   return (
-    <Tile
-      className="lg:col-span-4 lg:row-span-2"
-      title="Know your wait before you leave"
-      body="Your token updates the moment the queue moves: people ahead, the counter, and a wait estimate that recalculates as counters open and close."
-      onHover={restart}
-    >
-      <div className="flex h-full min-h-72 items-center justify-center p-8">
-        <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-[0_24px_50px_-30px_rgb(82_62_59/0.45)]">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground">Utility Services · Lakeside</p>
-              <p className="tabular mt-1 font-display text-6xl font-semibold tracking-tight text-cocoa">U-017</p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground">Estimated wait</p>
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.p
-                  key={wait}
-                  initial={{ y: 14, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: -14, opacity: 0 }}
-                  transition={{ duration: 0.4, ease: EASE_OUT }}
-                  className="tabular text-3xl font-semibold text-ink"
-                >
-                  {wait === 0 ? "Now" : `~${wait} min`}
-                </motion.p>
-              </AnimatePresence>
-            </div>
-          </div>
-          <div className="mt-6 h-2 overflow-hidden rounded-full bg-muted">
-            <motion.div className="h-full rounded-full bg-gradient-to-r from-clay to-cocoa" animate={{ width: `${pct}%` }} transition={{ duration: 0.7, ease: EASE_OUT }} />
-          </div>
-          <div className="mt-4 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
-              Ahead of you <span className="tabular font-semibold text-ink">{ahead}</span>
-            </span>
-            <span className="text-muted-foreground">
-              Counter <span className="tabular font-semibold text-ink">{ahead === 0 ? 3 : "—"}</span>
-            </span>
-          </div>
-          <AnimatePresence>
-            {ahead === 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.45, ease: EASE_OUT }}
-                className="mt-5 flex items-center gap-2 rounded-xl bg-success/10 px-4 py-3 text-sm font-medium text-success"
-              >
-                <BellRing className="size-4" /> It&apos;s your turn. Go to counter 3.
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
-    </Tile>
+    <span className={`relative inline-flex overflow-hidden pb-[0.12em] align-bottom ${className}`}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span key={k} className="block whitespace-nowrap" initial={reduce ? { opacity: 0 } : { y: "100%" }} animate={{ y: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: "-110%" }} transition={SPRING}>{children}</motion.span>
+      </AnimatePresence>
+    </span>
   );
 }
 
-/* B — slot picker, quietest time highlighted */
-function SlotsTile() {
-  const { step, restart } = useLoop(3, 1100, 2);
-  const slots = [
-    { t: "1:00", w: 23, q: true },
-    { t: "1:30", w: 42 },
-    { t: "2:00", w: 48 },
-    { t: "2:30", w: 65 },
-    { t: "3:00", w: 85 },
-    { t: "4:30", w: 41, q: true },
-  ];
+/* ── live waits, real data ── */
+type Pred = { available: boolean; minutes?: number; low?: number; high?: number };
+type Overview = {
+  centres: { id: string; name: string }[];
+  services: { id: string; name: string }[];
+  rows: { centreId: string; serviceId: string; waiting: number; openCounters: number; prediction: Pred }[];
+};
+const waitText = (p: Pred) => (!p.available ? "Closed" : (p.high ?? 0) <= 1 ? "No wait" : `${p.low}–${p.high} min`);
+
+function LiveTile() {
+  const { data, error } = useLive<Overview>("/api/public/overview", { pollMs: 15_000 });
+  const [picked, setPicked] = useState<string | null>(null);
+  const svc = picked ?? data?.services[0]?.id;
+  const rows = data?.rows.filter((r) => r.serviceId === svc) ?? [];
+  const most = Math.max(1, ...rows.map((r) => r.waiting));
   return (
-    <Tile className="lg:col-span-2" title="Quieter times, marked first" body="When you book, the least crowded slots of the day are tagged so you can skip the rush." onHover={restart}>
-      <div className="grid grid-cols-3 gap-2 p-6">
-        {slots.map((s, i) => {
-          const on = s.q && (i === 0 ? step >= 1 : step >= 2);
+    <Tile title="How long is the wait right now?" className="lg:col-span-4 lg:row-span-2">
+      <div role="group" aria-label="Service" className="relative mt-5 flex flex-wrap gap-1.5">
+        {(data?.services ?? []).map((s) => {
+          const on = s.id === svc;
           return (
-            <div key={s.t} className={`relative rounded-xl border px-2.5 py-2 transition-colors duration-500 ${on ? "border-umber bg-blush" : "border-border bg-card"}`}>
-              <AnimatePresence>
-                {on && (
-                  <motion.span
-                    initial={{ opacity: 0, y: 4, scale: 0.8 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35, ease: EASE_OUT }}
-                    className="absolute -top-2 right-1.5 rounded-full bg-umber px-1.5 text-[9px] font-semibold leading-4 text-paper"
-                  >
-                    Quietest
-                  </motion.span>
-                )}
-              </AnimatePresence>
-              <p className="tabular text-sm font-semibold text-ink">{s.t}</p>
-              <p className="tabular text-[11px] text-muted-foreground">~{s.w} min</p>
-            </div>
+            <button key={s.id} aria-pressed={on} onClick={() => setPicked(s.id)} className={`press relative h-11 rounded-full px-4 text-sm font-medium ${on ? "text-paper" : "text-muted-foreground hover:text-ink"}`}>
+              {on && <motion.span layoutId="live-svc" transition={SPRING} className="absolute inset-0 rounded-full bg-cocoa" />}
+              <span className="relative">{s.name}</span>
+            </button>
           );
         })}
       </div>
-    </Tile>
-  );
-}
-
-/* C — alerts stacking in */
-function AlertTile() {
-  const { step, restart } = useLoop(4, 1000, 3);
-  const alerts = [
-    { k: "a", text: "2 people ahead of you", tone: "bg-card text-ink" },
-    { k: "b", text: "You're next. Stay close.", tone: "bg-blush text-cocoa" },
-    { k: "c", text: "Your turn. Counter 3.", tone: "bg-success/10 text-success" },
-  ].slice(0, step);
-  return (
-    <Tile className="lg:col-span-2" title="Told when it's your turn" body="Alerts appear on your token screen as you move up, so you can wait wherever you like." onHover={restart}>
-      <div className="flex min-h-44 flex-col-reverse gap-2 p-6">
-        <AnimatePresence initial={false}>
-          {alerts.map((a) => (
-            <motion.div
-              key={a.k}
-              layout
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.45, ease: EASE_OUT }}
-              className={`flex items-center gap-2 rounded-xl border border-border px-3.5 py-2.5 text-sm font-medium shadow-[0_8px_20px_-14px_rgb(82_62_59/0.5)] ${a.tone}`}
-            >
-              <BellRing className="size-3.5 shrink-0" /> {a.text}
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
-    </Tile>
-  );
-}
-
-/* D — what-if: add a counter, watch the wait drop */
-function WhatIfTile() {
-  const { step, restart } = useLoop(2, 1800, 1);
-  const counters = step ? 3 : 2;
-  const wait = step ? 54 : 86;
-  return (
-    <Tile className="lg:col-span-3" title="Try a change before making it" body="Managers test more counters or faster service and see the predicted wait before anything changes on the floor." onHover={restart}>
-      <div className="space-y-4 p-6">
-        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
-          <span className="text-sm text-muted-foreground">Open counters</span>
-          <span className="flex items-center gap-3">
-            <Minus className="size-4 text-muted-foreground" />
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span key={counters} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.35, ease: EASE_OUT }} className="tabular w-4 text-center text-lg font-semibold text-ink">
-                {counters}
-              </motion.span>
-            </AnimatePresence>
-            <Plus className={`size-4 transition-colors ${step ? "text-cocoa" : "text-muted-foreground"}`} />
-          </span>
-        </div>
-        <div className="space-y-2">
-          {[{ l: "Now", w: 86, c: "bg-rose" }, { l: "With change", w: wait, c: "bg-cocoa" }].map((b) => (
-            <div key={b.l} className="flex items-center gap-3 text-xs">
-              <span className="w-20 shrink-0 text-muted-foreground">{b.l}</span>
-              <div className="h-6 flex-1 rounded-md bg-muted">
-                <motion.div className={`h-full rounded-md ${b.c}`} animate={{ width: `${(b.w / 90) * 100}%` }} transition={{ duration: 0.8, ease: EASE_OUT }} />
-              </div>
-              <span className="tabular w-14 text-right font-semibold text-ink">{b.w} min</span>
+      <div className="relative mt-6 grid flex-1 gap-3 sm:grid-cols-2">
+        {!data && !error && [0, 1].map((i) => <div key={i} className="min-h-56 animate-pulse rounded-2xl bg-muted" />)}
+        {!data && error && <p className="text-muted-foreground sm:col-span-2">Live waits aren’t loading right now. Please try again in a minute.</p>}
+        {rows.map((r) => (
+          <div key={r.centreId} className="relative flex min-h-56 flex-col justify-between overflow-hidden rounded-2xl bg-muted p-5">
+            <motion.div aria-hidden className="absolute inset-x-0 bottom-0 origin-bottom bg-blush" style={{ height: "100%" }} initial={false} animate={{ scaleY: r.waiting ? 0.18 + 0.62 * (r.waiting / most) : 0 }} transition={SPRING} />
+            <p className="relative font-medium">{data!.centres.find((c) => c.id === r.centreId)?.name}</p>
+            <div className="relative">
+              <p className="tabular font-display text-[clamp(2.5rem,4.4vw,3.75rem)] leading-none font-semibold"><Roll k={`${svc}-${waitText(r.prediction)}`}>{waitText(r.prediction)}</Roll></p>
+              <p className="mt-2 text-sm text-ink/70">{r.waiting === 0 ? "Nobody waiting" : `${r.waiting} waiting`} · {r.openCounters} {r.openCounters === 1 ? "counter" : "counters"} open</p>
             </div>
-          ))}
-        </div>
-      </div>
-    </Tile>
-  );
-}
-
-/* E — privacy: what staff see vs what they don't */
-function PrivacyTile() {
-  const { step, restart } = useLoop(2, 1600, 1);
-  return (
-    <Tile className="lg:col-span-3" title="Staff see tokens, not people" body="Counter staff work from token numbers. Names, phones and emails stay with you and authorised administrators, enforced in the database." onHover={restart}>
-      <div className="space-y-2 p-6">
-        {[["D-005", "Document"], ["U-017", "Utility"], ["M-007", "Municipal"]].map(([t, s], i) => (
-          <div key={t} className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-2.5 text-sm">
-            <span className="tabular font-semibold text-ink">{t}</span>
-            <span className="text-muted-foreground">{s}</span>
-            <span className="relative w-28 text-right">
-              <motion.span
-                className="absolute inset-y-0 right-0 flex items-center gap-1 text-muted-foreground"
-                animate={{ opacity: step ? 1 : 0, filter: step ? "blur(0px)" : "blur(4px)" }}
-                transition={{ duration: 0.5, delay: i * 0.08, ease: EASE_OUT }}
-              >
-                <EyeOff className="size-3.5" /> hidden
-              </motion.span>
-              <motion.span
-                className="text-ink"
-                animate={{ opacity: step ? 0 : 1, filter: step ? "blur(4px)" : "blur(0px)" }}
-                transition={{ duration: 0.5, delay: i * 0.08, ease: EASE_OUT }}
-              >
-                {["A. Verma", "R. Kulkarni", "M. Nair"][i]}
-              </motion.span>
-            </span>
           </div>
         ))}
       </div>
@@ -229,57 +84,121 @@ function PrivacyTile() {
   );
 }
 
-/* F — the hall display, a token sliding into Now serving */
-function DisplayTile() {
-  const { step, restart } = useLoop(3, 1500, 1);
-  const queue = ["D-005", "U-017", "D-006", "U-018", "M-008"];
-  const serving = queue[step];
-  const next = queue.slice(step + 1, step + 4);
+/* ── open a counter, watch the wait drop ── */
+function CounterTile() {
+  const [n, setN] = useState(1);
+  const wait = demo.waits[n - 1][8];
+  const most = demo.waits[0][8];
+  const b = "press grid size-11 place-items-center rounded-full border border-border bg-card hover:bg-muted disabled:opacity-35";
   return (
-    <Tile dark className="lg:col-span-6" title="A board the whole hall can read" body="Staff put the queue on any screen in the waiting hall. It updates live, shows token numbers only, and needs a staff sign-in to open." onHover={restart}>
-      <div className="grid gap-6 p-7 md:grid-cols-[1fr_2fr]">
-        <ol className="divide-y divide-white/10 border-y border-white/10">
-          <AnimatePresence initial={false} mode="popLayout">
-            {next.map((t) => (
-              <motion.li key={t} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: 0.5, ease: EASE_OUT }} className="tabular py-2.5 font-display text-2xl font-semibold">
-                {t}
-              </motion.li>
-            ))}
-          </AnimatePresence>
-        </ol>
-        <div className="flex items-center justify-between rounded-3xl border border-white/15 bg-white/[0.06] px-8 py-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.p
-              key={serving}
-              initial={{ opacity: 0, x: 50, filter: "blur(10px)" }}
-              animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, x: -40, filter: "blur(6px)" }}
-              transition={{ duration: 0.7, ease: EASE_OUT }}
-              className="tabular font-display text-[clamp(3rem,7vw,5.5rem)] font-semibold leading-none"
-            >
-              {serving}
-            </motion.p>
-          </AnimatePresence>
-          <div className="text-right">
-            <p className="text-sm text-rose">Counter</p>
-            <p className="tabular font-display text-[clamp(3rem,7vw,5.5rem)] font-semibold leading-none">{[1, 3, 1][step]}</p>
-          </div>
-        </div>
+    <Tile title="Open another counter" className="lg:col-span-2">
+      <div className="mt-4 flex items-end justify-between">
+        <p className="tabular font-display text-6xl leading-none font-semibold"><Roll k={wait}>{wait}</Roll><span className="ml-2 font-sans text-base font-normal text-muted-foreground">min wait</span></p>
+      </div>
+      <div aria-hidden className="mt-4 h-2.5 overflow-hidden rounded-full bg-muted">
+        <motion.div className="h-full origin-left rounded-full bg-gradient-to-r from-clay to-cocoa" initial={false} animate={{ scaleX: wait / most }} transition={SPRING} />
+      </div>
+      <div className="mt-auto flex items-center justify-between pt-5" role="group" aria-label="Open counters">
+        <span className="text-sm text-muted-foreground">8 people, <span className="tabular font-semibold text-ink" aria-live="polite">{n}</span> {n === 1 ? "counter" : "counters"}</span>
+        <span className="flex gap-2">
+          <button className={b} disabled={n <= 1} onClick={() => setN(n - 1)} aria-label="Close a counter"><Minus className="size-4" /></button>
+          <button className={b} disabled={n >= 4} onClick={() => setN(n + 1)} aria-label="Open a counter"><Plus className="size-4" /></button>
+        </span>
       </div>
     </Tile>
   );
 }
 
-export function FeatureBento() {
+/* ── pull the ticket down to tear it off ── */
+function PullTile() {
+  const router = useRouter();
+  const y = useMotionValue(0);
+  const tilt = useTransform(y, [0, 90], [0, 5]);
+  const hint = useTransform(y, [0, 40], [1, 0]);
+  const [torn, setTorn] = useState(false);
+  const tear = () => {
+    if (torn) return;
+    setTorn(true);
+    animate(y, 320, { duration: 0.4, ease: [0.32, 0.72, 0, 1] });
+    setTimeout(() => router.push("/citizen"), 380);
+  };
   return (
-    <div className="grid gap-4 lg:grid-cols-6">
-      <TokenTile />
-      <SlotsTile />
-      <AlertTile />
-      <WhatIfTile />
-      <PrivacyTile />
-      <DisplayTile />
-    </div>
+    <Tile title="Pull a token" dark className="min-h-64 lg:col-span-2">
+      <div className="absolute inset-x-0 top-20 flex justify-center">
+        <div aria-hidden className="absolute top-0 z-10 h-4 w-52 rounded-full bg-ink shadow-[0_6px_14px_-4px_rgb(0_0_0/0.6)]" />
+        <motion.button
+          style={{ y, rotate: tilt }}
+          drag="y"
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0, bottom: 0.55 }}
+          onDragEnd={(_, i) => { if (i.offset.y > 90 || i.velocity.y > 500) tear(); }}
+          onTap={tear}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tear(); } }}
+          aria-label="Pull to get a token"
+          className="relative mt-2 w-44 touch-none cursor-grab rounded-b-xl bg-paper px-4 pt-7 pb-4 text-ink select-none active:cursor-grabbing"
+        >
+          <span className="tabular block font-display text-5xl leading-none font-semibold">U-017</span>
+          <span className="mt-3 block border-t-2 border-dashed border-clay pt-3 text-sm text-muted-foreground">
+            <motion.span style={{ opacity: hint }}>Pull down</motion.span>
+          </span>
+        </motion.button>
+      </div>
+    </Tile>
   );
 }
 
+/* ── one tap moves both screens ── */
+const LINE = ["U-014", "U-015", "U-016", "U-017"];
+function CallTile() {
+  const [at, setAt] = useState(0);
+  const ahead = 3 - at;
+  return (
+    <Tile title="One tap moves every screen" className="lg:col-span-4">
+      <div className="mt-5 grid flex-1 gap-3 sm:grid-cols-[1.5fr_1fr]">
+        <div className="flex min-h-44 flex-col justify-between rounded-2xl bg-ink p-5 text-paper">
+          <p className="text-sm text-rose">Hall board</p>
+          <p className="tabular flex items-end justify-between font-display text-[clamp(3rem,6vw,5rem)] leading-none font-semibold"><Roll k={at}>{LINE[at]}</Roll><span className="text-clay"><span className="sr-only">Counter </span>3</span></p>
+        </div>
+        <div className={`flex min-h-44 flex-col justify-between rounded-2xl p-5 transition-colors duration-500 ${ahead ? "bg-blush" : "bg-success text-white"}`}>
+          <p className={`text-sm ${ahead ? "text-cocoa" : "text-white/85"}`}>Your phone, U-017</p>
+          <p className="font-display text-3xl leading-tight font-semibold" aria-live="polite">{ahead === 0 ? "Go to counter 3" : ahead === 1 ? "You’re next" : `${ahead} ahead of you`}</p>
+        </div>
+      </div>
+      <button onClick={() => setAt(ahead ? at + 1 : 0)} className="press mt-4 inline-flex h-12 items-center justify-center gap-2 self-start rounded-xl bg-cocoa px-5 font-medium text-paper hover:bg-ink">
+        {ahead ? <><Megaphone className="size-4" /> Call next</> : <><RotateCcw className="size-4" /> Start again</>}
+      </button>
+    </Tile>
+  );
+}
+
+/* ── what staff can see ── */
+function PrivacyTile() {
+  const [staff, setStaff] = useState(true);
+  return (
+    <Tile title="Staff see tokens, not people" className="lg:col-span-2">
+      <ul className="mt-5 divide-y divide-border">
+        {[["D-005", "A. Verma"], ["U-017", "R. Kulkarni"], ["M-007", "M. Nair"]].map(([t, name], i) => (
+          <li key={t} className="flex items-center justify-between py-3">
+            <span className="tabular font-semibold">{t}</span>
+            <motion.span aria-hidden={staff} initial={false} animate={{ filter: staff ? "blur(7px)" : "blur(0px)", opacity: staff ? 0.55 : 1 }} transition={{ duration: 0.35, delay: i * 0.05 }} className="select-none">{name}</motion.span>
+          </li>
+        ))}
+      </ul>
+      <button onClick={() => setStaff(!staff)} aria-pressed={!staff} className="press mt-auto inline-flex h-11 items-center gap-2 self-start rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">
+        {staff ? <><Eye className="size-4" /> View as administrator</> : <><EyeOff className="size-4" /> View as staff</>}
+      </button>
+    </Tile>
+  );
+}
+
+export function Bento() {
+  return (
+    <div className="grid gap-4 lg:auto-rows-[minmax(17rem,auto)] lg:grid-cols-6">
+      <LiveTile />
+      <CounterTile />
+      <PullTile />
+      <CallTile />
+      <PrivacyTile />
+    </div>
+  );
+}

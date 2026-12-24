@@ -20,9 +20,9 @@ export function NativeSelect({ label, id, value, onChange, children, className }
 
 export function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
   return (
-    <div className="rounded-xl bg-muted/70 p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="tabular mt-1 text-2xl font-semibold text-ink">{value}</p>
+    <div className="border-l-2 border-clay py-1 pl-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="tabular mt-0.5 font-display text-3xl font-semibold text-ink">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );

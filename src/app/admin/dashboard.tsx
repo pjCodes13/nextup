@@ -1,13 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, BrainCircuit, FlaskConical, Lock, Loader2, Search, Users } from "lucide-react";
-import { AppShell, Empty, Panel, SyncBadge, Wait } from "@/components/app-shell";
+import { Activity, BrainCircuit, LayoutDashboard, LifeBuoy, FlaskConical, Lock, Loader2, Search, Users } from "lucide-react";
+import { AppShell, Empty, Panel, SyncBadge, TabBar, useHashTab, Wait } from "@/components/app-shell";
 import { NativeSelect, Stat } from "@/components/fields";
 import { post, useLive } from "@/components/live";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SupportAdmin } from "./support";
 
 type Pred = { available: boolean; minutes?: number; low?: number; high?: number; supported?: boolean; warnings?: string[]; reason?: string };
@@ -23,12 +22,21 @@ type Data = {
   model: { version: string; metrics: { validation: M; test: M }; data_note: string; split: { train: number; validation: number; test: number; method: string }; supported_ranges: Record<string, [number, number]>; trained_rows: number };
 };
 
+const TABS = [
+  { key: "overview", label: "Overview", icon: LayoutDashboard },
+  { key: "accuracy", label: "Accuracy", icon: BrainCircuit },
+  { key: "whatif", label: "What-if", icon: FlaskConical },
+  { key: "citizens", label: "Citizens", icon: Users },
+  { key: "support", label: "Support", icon: LifeBuoy },
+];
+
 const AX = { fontSize: 12, fill: "#6b524e" };
 const TT = { contentStyle: { borderRadius: 12, border: "1px solid #e5d5d1", fontSize: 12 } };
 const CENTRE_COLORS = ["#523E3B", "#C39E99"];
 
 export default function AdminDashboard() {
   const { data, loading, error, channel, syncedAt } = useLive<Data>("/api/admin/overview", { pollMs: 20_000 });
+  const [tab, go] = useHashTab(TABS.map((t) => t.key));
   if (!data) {
     return (
       <AppShell role="Administrator" title={loading ? "Loading analytics…" : "Could not load analytics"}>
@@ -38,23 +46,56 @@ export default function AdminDashboard() {
   }
   const o = data.overview;
   return (
-    <AppShell role="Administrator" title="Operations overview" subtitle="Live queue health, model accuracy and protected citizen records across all centres." actions={<SyncBadge channel={channel} syncedAt={syncedAt} />}>
-      <Tabs defaultValue="overview">
-        <TabsList className="mb-6">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="sim">What-if simulator</TabsTrigger>
-          <TabsTrigger value="citizens">Citizens</TabsTrigger>
-          <TabsTrigger value="support">Support</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="space-y-6">
+    <AppShell role="Administrator" title={TABS.find((t) => t.key === tab)!.label} tabs={<TabBar items={TABS} value={tab} onChange={go} />} actions={<SyncBadge channel={channel} syncedAt={syncedAt} />}>
+      <div>
+        {tab === "overview" && <div className="space-y-8">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label="Citizens served" value={o.served} hint={o.served_synthetic ? `includes ${o.served_synthetic} synthetic demo records` : "from live records"} />
-            <Stat label="Avg actual wait" value={o.avg_wait === null ? "—" : `${o.avg_wait} min`} hint="check-in → called" />
-            <Stat label="Open counters" value={o.open_counters} hint={`${o.waiting} citizens waiting now`} />
-            <Stat label="Active bookings" value={o.appointments_active} hint={`${o.citizens} registered citizens`} />
+            <Stat label="Citizens served" value={o.served} hint={o.served_synthetic ? `${o.served_synthetic} are demo records` : undefined} />
+            <Stat label="Avg actual wait" value={o.avg_wait === null ? "—" : `${o.avg_wait} min`} />
+            <Stat label="Open counters" value={o.open_counters} hint={`${o.waiting} citizens waiting`} />
+            <Stat label="Active bookings" value={o.appointments_active} hint={`${o.citizens} citizens`} />
           </div>
 
+          <div className="grid gap-6 lg:grid-cols-5">
+            <Panel title="Service demand, last 7 days (tokens)" icon={<Activity className="size-4" />} className="lg:col-span-2">
+              <div className="h-64">
+                <ResponsiveContainer>
+                  <BarChart data={data.demand} margin={{ left: -16, right: 8, top: 8 }}>
+                    <CartesianGrid stroke="#f0e5e2" vertical={false} />
+                    <XAxis dataKey="service" tick={AX} tickLine={false} axisLine={false} interval={0} tickFormatter={(v: string) => v.split(" ")[0]} />
+                    <YAxis tick={AX} tickLine={false} axisLine={false} allowDecimals={false} />
+                    <Tooltip {...TT} cursor={{ fill: "#f4ecea" }} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    {data.centres.map((c, i) => <Bar key={c.code} dataKey={c.code} name={c.name.split(" ")[0]} fill={CENTRE_COLORS[i % 2]} radius={[6, 6, 0, 0]} />)}
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Panel>
+            <Panel title="Live queues" icon={<Users className="size-4" />} className="lg:col-span-3">
+              <div className="-mx-2 overflow-x-auto">
+                <table className="w-full min-w-[480px] text-sm">
+                  <thead className="text-left text-sm text-muted-foreground">
+                    <tr><th className="px-2 py-2">Centre</th><th className="px-2">Service</th><th className="px-2">Waiting</th><th className="px-2">Counters</th><th className="px-2">Predicted wait</th><th className="px-2">Suggestion</th></tr>
+                  </thead>
+                  <tbody>
+                    {data.live.map((l) => (
+                      <tr key={l.centre + l.service} className="border-t border-border/70">
+                        <td className="px-2 py-2 font-medium">{l.centre}</td>
+                        <td className="px-2">{l.service}</td>
+                        <td className="tabular px-2">{l.waiting}</td>
+                        <td className="tabular px-2">{l.open_counters}</td>
+                        <td className="px-2"><Wait p={l.prediction} /></td>
+                        <td className="px-2 text-xs">{l.recommendation ? <span className="text-warning">Open counter {l.recommendation.counterNumber} → {l.recommendation.afterRange[0]}–{l.recommendation.afterRange[1]} min{l.recommendation.improvementPct !== null ? ` (−${l.recommendation.improvementPct}%)` : ""}</span> : <span className="text-muted-foreground">—</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
+          </div>
+        </div>}
+
+        {tab === "accuracy" && (
           <div className="grid gap-6 lg:grid-cols-5">
             <Panel title="Predicted vs actual wait (minutes)" icon={<Activity className="size-4" />} className="lg:col-span-3">
               {data.predictedVsActual.length ? (
@@ -97,50 +138,11 @@ export default function AdminDashboard() {
               <p className="mt-4 rounded-lg bg-warning/10 p-3 text-xs text-ink">{data.model.data_note}</p>
             </Panel>
           </div>
-
-          <div className="grid gap-6 lg:grid-cols-5">
-            <Panel title="Service demand, last 7 days (tokens)" icon={<Activity className="size-4" />} className="lg:col-span-2">
-              <div className="h-64">
-                <ResponsiveContainer>
-                  <BarChart data={data.demand} margin={{ left: -16, right: 8, top: 8 }}>
-                    <CartesianGrid stroke="#f0e5e2" vertical={false} />
-                    <XAxis dataKey="service" tick={AX} tickLine={false} axisLine={false} interval={0} tickFormatter={(v: string) => v.split(" ")[0]} />
-                    <YAxis tick={AX} tickLine={false} axisLine={false} allowDecimals={false} />
-                    <Tooltip {...TT} cursor={{ fill: "#f4ecea" }} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    {data.centres.map((c, i) => <Bar key={c.code} dataKey={c.code} name={c.name.split(" ")[0]} fill={CENTRE_COLORS[i % 2]} radius={[6, 6, 0, 0]} />)}
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </Panel>
-            <Panel title="Live queues" icon={<Users className="size-4" />} className="lg:col-span-3">
-              <div className="-mx-2 overflow-x-auto">
-                <table className="w-full min-w-[480px] text-sm">
-                  <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <tr><th className="px-2 py-2">Centre</th><th className="px-2">Service</th><th className="px-2">Waiting</th><th className="px-2">Counters</th><th className="px-2">Predicted wait</th><th className="px-2">Suggestion</th></tr>
-                  </thead>
-                  <tbody>
-                    {data.live.map((l) => (
-                      <tr key={l.centre + l.service} className="border-t border-border/70">
-                        <td className="px-2 py-2 font-medium">{l.centre}</td>
-                        <td className="px-2">{l.service}</td>
-                        <td className="tabular px-2">{l.waiting}</td>
-                        <td className="tabular px-2">{l.open_counters}</td>
-                        <td className="px-2"><Wait p={l.prediction} /></td>
-                        <td className="px-2 text-xs">{l.recommendation ? <span className="text-warning">Open counter {l.recommendation.counterNumber} → {l.recommendation.afterRange[0]}–{l.recommendation.afterRange[1]} min{l.recommendation.improvementPct !== null ? ` (−${l.recommendation.improvementPct}%)` : ""}</span> : <span className="text-muted-foreground">—</span>}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Panel>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="sim"><Simulator data={data} /></TabsContent>
-        <TabsContent value="citizens"><Citizens /></TabsContent>
-        <TabsContent value="support"><SupportAdmin /></TabsContent>
-      </Tabs>
+        )}
+        {tab === "whatif" && <Simulator data={data} />}
+        {tab === "citizens" && <Citizens />}
+        {tab === "support" && <SupportAdmin />}
+      </div>
     </AppShell>
   );
 }
@@ -263,7 +265,7 @@ function Citizens() {
       {err ? <Empty>{err}</Empty> : !rows ? <Skeleton className="h-40" /> : rows.length ? (
         <div className="-mx-2 overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <thead className="text-left text-sm text-muted-foreground">
               <tr><th className="px-2 py-2">Name</th><th className="px-2">Phone</th><th className="px-2">Age</th><th className="px-2">Email</th><th className="px-2">Joined</th></tr>
             </thead>
             <tbody>
