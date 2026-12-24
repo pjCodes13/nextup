@@ -12,6 +12,9 @@ interface CrowdCanvasProps {
   className?: string;
 }
 
+// Characters holding knives or with fangs / extra eyes: not right for a public-service product.
+const SKIP = new Set([0, 17, 47, 53, 58, 72, 77, 84, 88, 89, 92, 97, 99, 100]);
+
 // Only one crowd animates at a time: a newly mounted instance stops the previous one.
 let stopActive: (() => void) | null = null;
 
@@ -119,6 +122,7 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7, className }: CrowdCanvasProps) 
       const rectWidth = width / config.rows;
       const rectHeight = height / config.cols;
       for (let i = 0; i < total; i++) {
+        if (SKIP.has(i)) continue;
         allPeeps.push(
           createPeep({
             image: img,

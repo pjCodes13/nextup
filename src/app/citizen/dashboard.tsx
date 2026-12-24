@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-import { BellRing, CalendarClock, Loader2, MapPin, Sparkles, Ticket, TriangleAlert, X } from "lucide-react";
-import { AppShell, Empty, Panel, SyncBadge, Wait } from "@/components/app-shell";
+import { BellRing, CalendarClock, History, LifeBuoy, Loader2, MapPin, Sparkles, Ticket, TriangleAlert, X } from "lucide-react";
+import { AppShell, Empty, Panel, SyncBadge, TabBar, useHashTab, Wait } from "@/components/app-shell";
 import { NativeSelect, Stat } from "@/components/fields";
 import { post, useLive } from "@/components/live";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,13 @@ const fmtTime = (s: string) => new Date(s).toLocaleTimeString("en-IN", { hour: "
 const fmtDate = (s: string) => new Date(s).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const istDate = (d: Date) => new Date(d.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
+const TABS = [
+  { key: "queue", label: "Queue", icon: Ticket },
+  { key: "book", label: "Book", icon: CalendarClock },
+  { key: "activity", label: "Activity", icon: History },
+  { key: "support", label: "Help", icon: LifeBuoy },
+];
+
 function greeting() {
   const h = new Date(Date.now() + 5.5 * 3600_000).getUTCHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -44,6 +51,7 @@ export default function CitizenDashboard() {
   const [centreId, setCentreId] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [tab, go] = useHashTab(TABS.map((t) => t.key));
   const notified = useRef<string>("");
 
   useEffect(() => {
@@ -149,8 +157,8 @@ export default function CitizenDashboard() {
   return (
     <AppShell
       role="Citizen"
-      title={`${greeting()}, ${firstName}`}
-      subtitle="Take a token, book a time, and follow your place in the queue as it moves."
+      title={tab === "book" ? "Book a time" : tab === "activity" ? "Your activity" : tab === "support" ? "How can we help?" : `${greeting()}, ${firstName}`}
+      tabs={<TabBar items={TABS} value={tab} onChange={go} />}
       actions={<SyncBadge channel={channel} syncedAt={syncedAt} />}
     >
       {!data.profile.email && (
@@ -162,7 +170,8 @@ export default function CitizenDashboard() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* LIVE TOKEN */}
-        <Panel title="Your live token" icon={<Ticket className="size-4" />} className="lg:col-span-2">
+        {tab === "queue" && <>
+        <Panel title={active ? "Your live token" : "Join today’s queue"} icon={<Ticket className="size-4" />} className="lg:col-span-2">
           {active && live ? (
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
               {active.status === "serving" ? (
@@ -179,7 +188,7 @@ export default function CitizenDashboard() {
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <div>
                   <p className="text-sm text-muted-foreground">{serviceName(active.service_type_id)} · {centreName(active.centre_id)}</p>
-                  <p className="tabular mt-1 font-display text-7xl font-semibold tracking-tight text-cocoa">{active.token_number}</p>
+                  <p className="tabular mt-1 font-display text-[clamp(4.5rem,11vw,8.5rem)] leading-none font-semibold tracking-tight text-cocoa">{active.token_number}</p>
                   <span className="mt-2 inline-flex rounded-full bg-blush px-2.5 py-0.5 text-xs font-medium capitalize text-cocoa">
                     {active.status === "serving" ? "Being served" : "Waiting"}
                   </span>
@@ -195,10 +204,9 @@ export default function CitizenDashboard() {
                   <motion.div className="h-full rounded-full bg-gradient-to-r from-clay to-cocoa" initial={false} animate={{ width: `${progress}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
                 </div>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Stat label="Now serving" value={live.nowServing ?? "—"} />
                 <Stat label="Ahead of you" value={active.status === "serving" ? 0 : live.ahead} />
-                <Stat label="Counter" value={live.counterNumber ?? "Not yet"} />
                 <Stat label="Open counters" value={live.openCounters} />
               </div>
               {active.status === "waiting" && (
@@ -214,8 +222,7 @@ export default function CitizenDashboard() {
                   Your last token {data.last.token_number} was <span className="font-medium text-ink">{data.last.status}</span>.
                 </p>
               )}
-              <p className="text-muted-foreground">You have no active token. Get one below to join today&apos;s queue from wherever you are.</p>
-              <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-4 sm:grid-cols-2">
                 <NativeSelect id="t-centre" label="Service centre" value={centreId} onChange={setCentreId}>
                   {data.centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </NativeSelect>
@@ -223,13 +230,14 @@ export default function CitizenDashboard() {
                   {data.services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </NativeSelect>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-blush/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-blush/60 p-5 sm:p-6">
                 <div>
                   <p className="text-sm text-cocoa">Predicted wait if you join now</p>
-                  <p className="text-lg"><Wait p={quote?.prediction} /> <span className="text-sm text-muted-foreground">· {quote?.waiting ?? 0} waiting</span></p>
+                  <p className="mt-2 font-display"><Wait p={quote?.prediction} size="lg" /></p>
+                  <p className="mt-2 text-sm text-muted-foreground">{quote?.waiting ? `${quote.waiting} waiting` : "Nobody waiting"}</p>
                 </div>
-                <Button className="press h-11" onClick={getToken} disabled={busy === "token" || !centreId || quote?.prediction.available === false}>
-                  {busy === "token" && <Loader2 className="size-4 animate-spin" />} Get digital token
+                <Button className="press h-12 px-6 text-base max-sm:w-full" onClick={getToken} disabled={busy === "token" || !centreId || quote?.prediction.available === false}>
+                  {busy === "token" && <Loader2 className="size-4 animate-spin" />} Get my token
                 </Button>
               </div>
             </div>
@@ -237,19 +245,20 @@ export default function CitizenDashboard() {
         </Panel>
 
         {/* APPOINTMENTS */}
-        <Panel title="Your appointments" icon={<CalendarClock className="size-4" />}>
+        <Panel title="Coming up" icon={<CalendarClock className="size-4" />}>
           {data.appointments.length ? (
             <ul className="space-y-3">
               {data.appointments.map((a) => <AppointmentItem key={a.id} a={a} centre={centreName(a.centreId)} service={serviceName(a.serviceId)} onDone={reload} onReschedule={() => setReschedule(a)} />)}
             </ul>
           ) : (
-            <Empty>No upcoming appointments.</Empty>
+            <div className="space-y-4 text-sm text-muted-foreground"><p>No bookings yet. Pick a quieter time and skip the rush.</p><Button variant="outline" className="press h-11 px-4" onClick={() => go("book")}>Book a time</Button></div>
           )}
         </Panel>
+        </>}
 
-        <BookPanel state={data} onBooked={reload} />
-        <HistoryPanel centres={data.centres} services={data.services} refreshKey={`${data.last?.id ?? ""}:${data.appointments.length}`} />
-        <SupportPanel appointments={data.appointments.map((a) => ({ id: a.id, ref: a.ref }))} activeTokenId={active?.id ?? null} />
+        {tab === "book" && <BookPanel state={data} onBooked={() => { void reload(); go("queue"); }} />}
+        {tab === "activity" && <HistoryPanel centres={data.centres} services={data.services} refreshKey={`${data.last?.id ?? ""}:${data.appointments.length}`} />}
+        {tab === "support" && <SupportPanel appointments={data.appointments.map((a) => ({ id: a.id, ref: a.ref }))} activeTokenId={active?.id ?? null} />}
       </div>
       <RescheduleDialog appt={reschedule} onClose={() => setReschedule(null)} onDone={reload} />
     </AppShell>
@@ -361,7 +370,7 @@ function BookPanel({ state, onBooked }: { state: State; onBooked: () => void }) 
   );
 
   return (
-    <Panel id="book" title="Book an appointment" icon={<CalendarClock className="size-4" />} className="lg:col-span-3">
+    <Panel id="book" title="Three quick choices" icon={<CalendarClock className="size-4" />} className="lg:col-span-3">
       <div className="space-y-7">
         {/* 1 — where and what */}
         <div className="space-y-3">
@@ -423,7 +432,7 @@ function BookPanel({ state, onBooked }: { state: State; onBooked: () => void }) 
                           )}
                           <span className="tabular block text-sm font-semibold text-ink">{fmtTime(s.startsAt)}</span>
                           <span className="block text-xs text-muted-foreground">
-                            {s.available ? `${s.predictedRange ? `${s.predictedRange[0]}–${s.predictedRange[1]}` : "—"} min wait · ${s.left} left` : "Full"}
+                            {s.available ? `${s.predictedRange ? `${s.predictedRange[0]}–${s.predictedRange[1]}` : "—"} min` : "Full"}
                           </span>
                         </button>
                       );

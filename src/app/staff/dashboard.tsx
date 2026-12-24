@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { CalendarCheck, Check, ChevronRight, DoorClosed, DoorOpen, Lightbulb, Loader2, Megaphone, MonitorPlay, SkipForward, Ticket, Users } from "lucide-react";
-import { AppShell, Empty, Panel, SyncBadge, Wait } from "@/components/app-shell";
+import { AppShell, Empty, Panel, SyncBadge, TabBar, useHashTab, Wait } from "@/components/app-shell";
 import { NativeSelect } from "@/components/fields";
 import { post, useLive } from "@/components/live";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,11 @@ type Board = {
   myCentres: string[];
 };
 
+const TABS = [
+  { key: "desk", label: "Desk", icon: Megaphone },
+  { key: "bookings", label: "Bookings", icon: CalendarCheck },
+];
+
 const t = (s: string) => new Date(s).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
 const mins = (from: string) => Math.max(0, Math.round((Date.now() - new Date(from).getTime()) / 60000));
 
@@ -31,6 +36,7 @@ export default function StaffDashboard() {
   const [centreId, setCentreId] = useState<string | null>(null);
   const url = `/api/staff/state${centreId ? `?centreId=${centreId}` : ""}`;
   const { data, loading, error, reload, channel, syncedAt } = useLive<Board>(url, { pollMs: 15_000 });
+  const [tab, go] = useHashTab(TABS.map((x) => x.key));
   const [busy, setBusy] = useState<string | null>(null);
   const [autoNext, setAutoNext] = useState(true);
   const [walkSvc, setWalkSvc] = useState("");
@@ -66,12 +72,12 @@ export default function StaffDashboard() {
     <AppShell
       role="Staff"
       title={data.centre.name}
-      subtitle="Call tokens first come, first served by check-in time. Every action updates citizens, the display and predictions instantly."
+      tabs={<TabBar items={TABS} value={tab} onChange={go} />}
       actions={
         <>
           <SyncBadge channel={channel} syncedAt={syncedAt} />
           <Button size="sm" variant="outline" className="press" onClick={() => window.open(`/display?centreId=${data.centre.id}`, "nextup-display")}>
-            <MonitorPlay className="size-4" /> <span className="hidden sm:inline">Launch public display</span>
+            <MonitorPlay className="size-4" /> <span className="hidden sm:inline">Hall display</span>
           </Button>
         </>
       }
@@ -82,6 +88,7 @@ export default function StaffDashboard() {
         </NativeSelect>
       )}
 
+      {tab === "desk" && <>
       {/* per-service snapshot */}
       <div className="grid gap-4 sm:grid-cols-3">
         {data.perService.map((p) => (
@@ -175,21 +182,21 @@ export default function StaffDashboard() {
         })}
       </div>
 
+      </>}
+
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Panel title={`Waiting queue (${data.waiting.length})`} icon={<Users className="size-4" />} className="lg:col-span-2">
+        {tab === "desk" && <Panel title={`Waiting queue (${data.waiting.length})`} icon={<Users className="size-4" />} className="lg:col-span-2">
           {data.waiting.length ? (
             <div className="-mx-2 overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <tr><th className="px-2 py-2">Token</th><th className="px-2">Service</th><th className="px-2">Type</th><th className="px-2">Checked in</th><th className="px-2">Est. wait</th><th className="px-2" /></tr>
+              <table className="w-full min-w-[360px] text-sm">
+                <thead className="text-left text-sm font-normal text-muted-foreground">
+                  <tr><th className="px-2 py-2">Token</th><th className="px-2">Service</th><th className="px-2">Est. wait</th><th className="px-2" /></tr>
                 </thead>
                 <tbody>
                   {data.waiting.map((w) => (
                     <tr key={w.id} className="border-t border-border/70">
                       <td className="tabular px-2 py-2.5 font-semibold text-ink">{w.token_number}</td>
                       <td className="px-2">{svc(w.service_type_id)}</td>
-                      <td className="px-2 capitalize text-muted-foreground">{w.kind.replace("_", "-")}</td>
-                      <td className="tabular px-2 text-muted-foreground">{t(w.checked_in_at)}</td>
                       <td className="px-2"><Wait p={w.prediction} /></td>
                       <td className="px-2 text-right">
                         <Button size="sm" variant="ghost" className="press h-8" disabled={!!busy} onClick={() => act(`skip-${w.id}`, { action: "skip", tokenId: w.id })} aria-label={`Skip ${w.token_number}`}>
@@ -204,10 +211,10 @@ export default function StaffDashboard() {
           ) : (
             <Empty>No one is waiting. New tokens appear here instantly.</Empty>
           )}
-        </Panel>
+        </Panel>}
 
-        <div className="space-y-6">
-          <Panel title="Walk-in token" icon={<Ticket className="size-4" />}>
+        <div className={tab === "desk" ? "space-y-6" : "grid gap-6 lg:col-span-3 lg:grid-cols-3"}>
+          {tab === "desk" && <Panel title="Walk-in token" icon={<Ticket className="size-4" />}>
             <div className="flex items-end gap-2">
               <NativeSelect id="walk" label="Service" value={walkSvc || data.services[0]?.id} onChange={setWalkSvc} className="flex-1">
                 {data.services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -216,7 +223,7 @@ export default function StaffDashboard() {
                 {busy === "walk" && <Loader2 className="size-4 animate-spin" />} Issue
               </Button>
             </div>
-          </Panel>
+          </Panel>}
           <Panel title="Check in appointment" icon={<CalendarCheck className="size-4" />}>
             <form
               className="flex items-end gap-2"
@@ -234,7 +241,7 @@ export default function StaffDashboard() {
               </Button>
             </form>
           </Panel>
-          <Panel title="Upcoming appointments" icon={<CalendarCheck className="size-4" />}>
+          {tab === "bookings" && <><Panel title="Upcoming appointments" icon={<CalendarCheck className="size-4" />}>
             {data.appointments.length ? (
               <ul className="divide-y divide-border/70 text-sm">
                 {data.appointments.slice(0, 8).map((a) => (
@@ -259,7 +266,7 @@ export default function StaffDashboard() {
             ) : (
               <Empty>Nothing finished yet today.</Empty>
             )}
-          </Panel>
+          </Panel></>}
         </div>
       </div>
     </AppShell>
