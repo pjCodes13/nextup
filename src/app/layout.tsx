@@ -19,7 +19,7 @@ export const viewport: Viewport = { themeColor: "#523E3B" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${body.variable} ${mono.variable} ${display.variable} antialiased`}>
+      <body className={`${body.variable} ${mono.variable} ${display.variable} font-sans antialiased`}>
         {children}
         <Toaster position="top-center" richColors />
       </body>

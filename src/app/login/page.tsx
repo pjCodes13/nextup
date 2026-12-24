@@ -31,6 +31,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
   }
   return (
     <form
+      method="post"
       noValidate
       className="space-y-4"
       onSubmit={async (e) => {
@@ -93,7 +94,7 @@ function SignIn({ role }: { role: Role }) {
     window.location.assign(me.home); // full navigation: server reads the fresh session cookie
   };
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form method="post" onSubmit={submit} className="space-y-4" noValidate>
       <div className="space-y-1.5">
         <Label htmlFor={`${role}-email`}>Email</Label>
         <Input id={`${role}-email`} name="email" type="email" autoComplete="email" required />
@@ -184,7 +185,7 @@ function Register() {
   };
   const fe = (k: string) => fields[k]?.[0] && <p className="text-xs text-destructive">{fields[k]![0]}</p>;
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form method="post" onSubmit={submit} className="space-y-4" noValidate>
       <div className="space-y-1.5">
         <Label htmlFor="r-name">Full name</Label>
         <Input id="r-name" name="fullName" autoComplete="name" required maxLength={80} />

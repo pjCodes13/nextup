@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
           <>
             <h1 className="text-3xl font-semibold text-ink">Set a new password</h1>
             <p className="mt-2 text-muted-foreground">Choose a password with at least 10 characters.</p>
-            <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
+            <form method="post" onSubmit={submit} className="mt-8 space-y-4" noValidate>
               <div className="space-y-1.5">
                 <Label htmlFor="password">New password</Label>
                 <Input id="password" name="password" type="password" autoComplete="new-password" minLength={10} required />
