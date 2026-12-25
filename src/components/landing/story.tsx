@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarCheck, Ticket } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button-link";
 import demo from "@/lib/ml/demo.json";
+import { glide, story } from "./glide";
 
 const DAY = demo.day.municipal;
 const QUIET = Math.min(...DAY.map((d) => d.wait));
@@ -54,6 +55,7 @@ export function Story() {
     const tick = () => {
       if (dead) return;
       raf = requestAnimationFrame(tick);
+      if (story.held) return; // "Try it" is sliding this scene away
       const q = measure();
       target = sceneAt(q);
       const next = st.p + (target - st.p) * 0.14;
@@ -78,7 +80,7 @@ export function Story() {
 
   const jump = (i: number) => {
     const el = wrap.current!, room = el.offsetHeight - stage.current!.offsetHeight;
-    window.scrollTo({ top: el.offsetTop - 64 + room * (HOLD[i][0] + 0.015), behavior: "smooth" });
+    glide(() => el.offsetTop - 64 + room * (HOLD[i][0] + 0.015), 900 + 350 * Math.abs(i - scene));
   };
   const dark = scene === 2;
   const block = "pointer-events-none absolute inset-x-0 top-0 mx-auto flex h-full w-full max-w-7xl flex-col px-4 pt-10 sm:px-6 lg:justify-center lg:pt-0 motion-reduce:static motion-reduce:h-auto motion-reduce:!py-16";
@@ -87,7 +89,7 @@ export function Story() {
   const now = DAY[slot];
 
   return (
-    <section ref={wrap} aria-label="How NextUp works" className="relative h-[560vh] motion-reduce:h-auto">
+    <section ref={wrap} id="story" aria-label="How NextUp works" className="relative h-[560vh] motion-reduce:h-auto">
       <div ref={stage} className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden bg-paper motion-reduce:static motion-reduce:h-auto">
         <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full cursor-grab touch-pan-y opacity-0 transition-opacity duration-700 active:cursor-grabbing motion-reduce:h-[calc(100svh-4rem)]" />
 

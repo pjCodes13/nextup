@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { Eye, EyeOff, Megaphone, Minus, Plus, RotateCcw } from "lucide-react";
 import demo from "@/lib/ml/demo.json";
@@ -109,40 +109,57 @@ function CounterTile() {
   );
 }
 
-/* ── pull the ticket down to tear it off ── */
+/* ── pull the ticket down: it comes free, turns green and is yours ── */
 function PullTile() {
-  const router = useRouter();
+  const reduce = useReducedMotion();
   const y = useMotionValue(0);
   const tilt = useTransform(y, [0, 90], [0, 5]);
-  const hint = useTransform(y, [0, 40], [1, 0]);
-  const [torn, setTorn] = useState(false);
-  const tear = () => {
-    if (torn) return;
-    setTorn(true);
-    animate(y, 320, { duration: 0.4, ease: [0.32, 0.72, 0, 1] });
-    setTimeout(() => router.push("/citizen"), 380);
+  const [mine, setMine] = useState(false);
+  const busy = useRef(false);
+  const settle = (to: number) => animate(y, to, reduce ? { duration: 0 } : { type: "spring", bounce: 0.18, duration: 0.85 });
+  const free = () => { setMine(true); settle(34); };
+  const tap = async () => {
+    if (busy.current || mine) return;
+    busy.current = true;
+    if (!reduce) await animate(y, 48, { duration: 0.42, ease: [0.77, 0, 0.175, 1] }); // a tap pulls it for you
+    free();
+    busy.current = false;
   };
   return (
-    <Tile title="Pull a token" dark className="min-h-64 lg:col-span-2">
+    <Tile title="Pull a token" dark className="min-h-[21rem] lg:col-span-2">
       <div className="absolute inset-x-0 top-20 flex justify-center">
         <div aria-hidden className="absolute top-0 z-10 h-4 w-52 rounded-full bg-ink shadow-[0_6px_14px_-4px_rgb(0_0_0/0.6)]" />
+        {/* the next ticket shows in the slot once yours is out */}
+        <div aria-hidden className="absolute top-2 h-8 w-44 overflow-hidden">
+          <motion.div initial={false} animate={{ y: mine ? 0 : -32 }} transition={{ ...SPRING, delay: mine ? 0.25 : 0 }} className="h-6 rounded-b-md bg-rose" />
+        </div>
         <motion.button
           style={{ y, rotate: tilt }}
-          drag="y"
+          initial={false}
+          animate={{ backgroundColor: mine ? "#2F6B4A" : "#FBF7F6", color: mine ? "#FFFFFF" : "#2A1F1D" }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          drag={mine ? false : "y"}
           dragConstraints={{ top: 0, bottom: 0 }}
-          dragElastic={{ top: 0, bottom: 0.55 }}
-          onDragEnd={(_, i) => { if (i.offset.y > 90 || i.velocity.y > 500) tear(); }}
-          onTap={tear}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tear(); } }}
-          aria-label="Pull to get a token"
-          className="relative mt-2 w-44 touch-none cursor-grab rounded-b-xl bg-paper px-4 pt-7 pb-4 text-ink select-none active:cursor-grabbing"
+          dragElastic={{ top: 0, bottom: 0.6 }}
+          dragTransition={{ bounceStiffness: 220, bounceDamping: 26 }}
+          onDragEnd={(_, i) => { if (i.offset.y > 70 || i.velocity.y > 500) free(); }}
+          onTap={() => void tap()}
+          disabled={mine}
+          aria-label={mine ? "Token U-017 is yours" : "Pull to get a token"}
+          className="relative mt-2 w-44 touch-none cursor-grab rounded-b-xl px-4 pt-7 pb-4 select-none active:cursor-grabbing disabled:cursor-default"
         >
           <span className="tabular block font-display text-5xl leading-none font-semibold">U-017</span>
-          <span className="mt-3 block border-t-2 border-dashed border-clay pt-3 text-sm text-muted-foreground">
-            <motion.span style={{ opacity: hint }}>Pull down</motion.span>
-          </span>
+          <span className="mt-3 block border-t-2 border-dashed border-current/35 pt-3 text-sm"><Roll k={String(mine)}>{mine ? "This one’s yours" : "Pull down"}</Roll></span>
         </motion.button>
       </div>
+      <AnimatePresence>
+        {mine && (
+          <motion.div initial={{ opacity: 0, y: reduce ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, delay: 0.35, ease: [0.23, 1, 0.32, 1] }} className="absolute inset-x-6 bottom-5 flex items-center justify-center gap-2">
+            <Link href="/citizen" className="press inline-flex h-11 items-center rounded-xl bg-paper px-4 text-sm font-medium text-ink hover:bg-blush">Get a real one</Link>
+            <button onClick={() => { setMine(false); settle(0); }} className="press h-11 rounded-xl px-3 text-sm text-rose hover:text-paper">Put it back</button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </Tile>
   );
 }

@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 /*
  * One long strip of paper tickets that never breaks: it loops through the air, falls back while your ticket comes
- * forward, curls into a clock, then writes the counter number. Every change is the same paper re-folding from one end
+ * forward, curls into a clock, then stands up as a doorway. Every change is the same paper re-folding from one end
  * to the other. The green ticket is yours.
  */
 export type RibbonState = { p: number; hour: number };
@@ -14,19 +14,34 @@ const V = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
 const smooth = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 
 /* ── the four shapes: a path, how far the strip leans out of the page, and how many tickets fit on it ── */
-type Shape = { at: THREE.Vector3[]; lean: (t: number) => number; cells: number };
+type Shape = { at: THREE.Vector3[]; lean: (t: number) => number; cells: number; w: number };
 const spaced = (pts: THREE.Vector3[]) => new THREE.CatmullRomCurve3(pts, false, "centripetal").getSpacedPoints(N);
+/** Draws a line by how hard it turns: [length, turn in radians] pieces, with every change of turn eased. No lumps. */
+function drive(pieces: [number, number][], heading: number, ease: number) {
+  const n = 2000, L = pieces.reduce((s, p) => s + p[0], 0), ds = L / n, raw: number[] = [];
+  for (const [len, turn] of pieces) for (let i = Math.round(len / ds); i > 0; i--) raw.push(turn / len);
+  const r = Math.max(1, Math.round(ease / ds / 2)), bend = [1, 2].reduce((k) => { const sum = [0]; k.forEach((v) => sum.push(sum[sum.length - 1] + v)); return k.map((_, i) => { const a = Math.max(0, i - r), b = Math.min(k.length, i + r + 1); return (sum[b] - sum[a]) / (2 * r + 1); }); }, raw);
+  const pts = [V(0, 0)]; let h = heading, x = 0, y = 0;
+  bend.forEach((k) => { h += k * ds; x += Math.cos(h) * ds; y += Math.sin(h) * ds; pts.push(V(x, y)); });
+  return { at: Array.from({ length: N + 1 }, (_, i) => pts[Math.round((i / N) * (pts.length - 1))].clone()), L };
+}
+const box = (pts: THREE.Vector3[]) => new THREE.Box3().setFromPoints(pts);
 function shapes(): Shape[] {
-  const coaster = spaced([V(-13, -3.4, -2), V(-8, -2.9, 0), V(-3.6, -2.75, 0.9), V(0.4, -2.2, 1), V(3, -0.7, 0.4), V(3.7, 1.35, -0.4), V(2.3, 2.75, -0.9), V(0.75, 1.85, -0.5), V(0.85, 0, 0.7), V(2.5, -1.5, 1.7), V(4.9, -1.35, 1.2), V(6.3, 0.35, 0), V(6.2, 2.1, -0.9), V(7.4, 3.5, -1.6), V(11, 4.1, -2.4), V(15, 4, -3)]);
+  // a straight run in, one clean loop, then away up to the right
+  const LEAD = 13, LOOP = 12.6, loop = drive([[LEAD, 0.05], [LOOP, TAU], [1.2, 0], [3.6, 1.15], [3.6, -1], [6, 0]], 0.13, 1.6);
+  const [i0, i1] = [LEAD + 1.5, LEAD + LOOP - 1.5].map((s) => Math.round((s / loop.L) * N)), mid = box(loop.at.slice(i0, i1)).getCenter(V(0, 0));
+  loop.at.forEach((p, i) => { p.sub(mid); p.x += 2.35; p.y += 0.1; p.z = -0.7 + 1.5 * smooth(((i / N) * loop.L - LEAD) / LOOP); });
   const wave = spaced([V(-16, -5.2, -7), V(-9.5, -4.1, -6), V(-3.2, -4.3, -5), V(1.6, 0.3, -5.6), V(5.2, 2.9, -6.4), V(8.4, 0.2, -5.6), V(11.5, -2.6, -5), V(17, -0.8, -7)]);
-  const ring = Array.from({ length: N + 1 }, (_, i) => { const a = (i / N + 0.5 / 12) * TAU; return V(Math.sin(a) * 2.42, Math.cos(a) * 2.42, 0); });
-  const arc = (cx: number, cy: number, rx: number, ry: number, from: number, to: number, n: number) => Array.from({ length: n }, (_, i) => { const a = from + ((to - from) * i) / (n - 1); return V(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry); });
-  const three = spaced([...arc(-0.05, 1.28, 1.42, 1.3, 2.75, -1.25, 13), V(0.0, 0.08), ...arc(-0.05, -1.4, 1.72, 1.5, 1.3, -2.75, 14)]);
+  // the clock starts and ends at the bottom, so it can open into the doorway
+  const ring = Array.from({ length: N + 1 }, (_, i) => { const a = (i / N + 6.5 / 12) * TAU; return V(Math.sin(a) * 2.42, Math.cos(a) * 2.42, 0); });
+  // a doorway standing on the ground: up one side, over the top, down the other
+  const R = 1.8, LEG = 6, arch = drive([[LEG, 0], [Math.PI * R, -Math.PI], [LEG, 0]], Math.PI / 2, 0.5), top = box(arch.at);
+  arch.at.forEach((p) => { p.x -= (top.min.x + top.max.x) / 2; p.y += 2.3 - top.max.y; });
   return [
-    { at: coaster, lean: (t) => 0.5 * Math.sin(t * TAU * 2.3 + 0.6), cells: 25 },
-    { at: wave, lean: (t) => 0.7 * Math.sin(t * TAU * 1.6), cells: 25 },
-    { at: ring, lean: () => 0, cells: 12 },
-    { at: three, lean: (t) => -0.36 + 0.14 * Math.sin(t * TAU), cells: 11 },
+    { at: loop.at, lean: () => 0.16, cells: Math.round(loop.L / 1.34), w: 1 },
+    { at: wave, lean: (t) => 0.35 * Math.sin(t * TAU), cells: 25, w: 1 },
+    { at: ring, lean: () => 0, cells: 12, w: 1 },
+    { at: arch.at, lean: () => 0.2, cells: Math.round(arch.L / 1.34), w: 1 },
   ];
 }
 
@@ -35,14 +50,14 @@ const POSE = [
   { x: 0, y: 0, yaw: -0.1, pitch: 0.06, s: 1 },
   { x: 0, y: 0, yaw: -0.08, pitch: 0.02, s: 1 },
   { x: 2.95, y: -0.1, yaw: -0.24, pitch: 0.14, s: 0.98 },
-  { x: 2.9, y: 0, yaw: -0.4, pitch: 0.08, s: 0.98 },
+  { x: 2.8, y: 0, yaw: -0.24, pitch: 0.03, s: 1 },
 ];
 // your ticket in scenes 1 to 3, in the same space as the strip's pose
 const MINE = [
   null,
   { at: V(3.0, 0.05, 1.2), rot: [-0.06, -0.42, 0.1], s: 2.75 },
   null,
-  { at: V(1.75, -2.2, 1.3), rot: [0.02, 0.36, -0.12], s: 1.2 },
+  { at: V(0.12, -0.95, 1), rot: [0.02, 0.2, -0.06], s: 1.55 },
 ] as const;
 
 export function createRibbon(canvas: HTMLCanvasElement, read: () => RibbonState, still: boolean) {
@@ -138,6 +153,13 @@ export function createRibbon(canvas: HTMLCanvasElement, read: () => RibbonState,
   const hub = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshLambertMaterial({ color: C.paper })); hub.position.z = 0.14;
   hand.add(minute, hour, hub); world.add(hand);
 
+  /* ── the counter's sign over the doorway ── */
+  const plate = document.createElement("canvas"); plate.width = plate.height = 512;
+  { const k = plate.getContext("2d")!; k.fillStyle = C.cocoa; k.fillRect(0, 0, 512, 512); k.strokeStyle = C.clay; k.lineWidth = 10; k.beginPath(); k.arc(256, 256, 218, 0, TAU); k.stroke(); k.fillStyle = C.paper; k.textAlign = "center"; k.textBaseline = "middle"; k.font = `600 300px ${face}`; k.fillText("3", 256, 272); }
+  const plateTex = new THREE.CanvasTexture(plate); plateTex.colorSpace = THREE.SRGBColorSpace; plateTex.anisotropy = 8;
+  const sign = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.12, 64), [new THREE.MeshLambertMaterial({ color: C.umber }), new THREE.MeshLambertMaterial({ map: plateTex }), new THREE.MeshLambertMaterial({ color: C.umber })]);
+  sign.geometry.rotateX(Math.PI / 2).rotateZ(Math.PI / 2); sign.position.set(0, 2.3, 0.42); sign.castShadow = true; world.add(sign);
+
   /* ── motion ── */
   const S = shapes();
   const side: THREE.Vector3[][] = S.map((s) => s.at.map((p, i) => {
@@ -150,7 +172,7 @@ export function createRibbon(canvas: HTMLCanvasElement, read: () => RibbonState,
   const pulses: { at: number; t0: number }[] = [];
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(9, 9), hitPlane = new THREE.Plane(V(0, 0, 1), 0), poke = V(99, 99), pokeTo = V(99, 99);
   let wide = 1, H = 1, raf = 0, last = 0, clock = 0, on = true, dead = false, tick = 0, quality = 2, slow = 0;
-  let yaw = 0, pitch = 0, vy = 0, lx = 0, ly = 0, drag: { x: number; y: number; id: number; moved: number } | null = null, rush = 0, pLast = 0, flow = 0;
+  let yaw = 0, pitch = 0, vy = 0, lx = 0, ly = 0, drag: { x: number; y: number; id: number; moved: number } | null = null, rush = 0, pLast = 0, flow = 0, cells = S[0].cells, along = 0.32, seenFrom = 0, seenTo = 1;
 
   /** The strip's position, facing and roll at t (0..1), as a pose for something riding on it. */
   const ride = (t: number, off: number, out: { p: THREE.Vector3; q: THREE.Quaternion }) => {
@@ -163,10 +185,10 @@ export function createRibbon(canvas: HTMLCanvasElement, read: () => RibbonState,
   };
   const pose = () => ({ p: V(0, 0), q: new THREE.Quaternion(), s: 1 });
   const from = pose(), to = pose(), eul = new THREE.Euler(), spin = new THREE.Quaternion(), YAX = V(0, 1), UP = V(0, 0, 1);
+  const glideTo = pose(), lean = new THREE.Quaternion();
   const mineAt = (k: number, st: RibbonState, out: ReturnType<typeof pose>) => {
-    if (k === 0) { // slides past everyone else on the strip
-      const loop = still ? 0.36 : (clock * 0.062 + 0.3) % 1, t = 0.1 + loop * 0.78;
-      ride(t, 0.07, out); out.s = Math.min(1, smooth(loop * 9) , smooth((1 - loop) * 9)) || 0.001;
+    if (k === 0) { // floats just above the paper
+      ride(along, 0.2 + (still ? 0 : Math.sin(clock * 1.3) * 0.035), out); if (!still) out.q.copy(lean); out.s = 1.06;
     } else if (k === 2) { // the hour hand's tip, always upright
       const a = (st.hour / 12) * TAU; out.p.set(Math.sin(a) * 1.18, Math.cos(a) * 1.18, 0.32); out.q.identity(); out.s = 0.78;
     } else {
@@ -188,23 +210,21 @@ export function createRibbon(canvas: HTMLCanvasElement, read: () => RibbonState,
     for (let i = 0; i <= N; i++) {
       const t = i / N, g = smooth(f * 1.75 - t * 0.75), p = P[i], q = Q[i], air = Math.sin(g * Math.PI);
       p.lerpVectors(a.at[i], b.at[i], g); q.lerpVectors(side[k][i], side[k + 1][i], g);
-      p.z += air * 1.5; p.y += air * 0.5 * Math.sin(t * 9 + st.p * 3);
-      const loose = still ? 0 : 1 - smooth((st.p - 1.5) * 2.5); // floats when it is a ribbon, holds still as a clock and a number
-      if (loose > 0) { p.y += Math.sin(t * 11 - clock * 0.9) * 0.09 * loose; p.z += Math.cos(t * 9 - clock * 0.7) * 0.16 * loose; }
+      p.z += air * 1.5; p.y += air * 0.3 * Math.sin(t * 4 + st.p * 2);
       // the pointer presses a soft dent into the paper
-      const dx = p.x - poke.x, dy = p.y - poke.y, m = Math.exp(-(dx * dx + dy * dy) * 0.9);
-      if (m > 0.004) { p.z -= m * 0.75; p.x += dx * m * 0.32; p.y += dy * m * 0.32; }
+      const dx = p.x - poke.x, dy = p.y - poke.y, m = Math.exp(-(dx * dx + dy * dy) * 0.6);
+      if (m > 0.004) { p.z -= m * 0.4; }
       for (const w of pulses) { const d = Math.abs(t - w.at) - (clock - w.t0) * 0.42, amp = Math.exp(-d * d * 700) * Math.exp(-(clock - w.t0) * 1.1); p.addScaledVector(q, amp * 0.42); p.z += amp * 0.5; }
     }
     // 2. stitch it
-    const cells = a.cells + (b.cells - a.cells) * e;
+    cells = a.cells + (b.cells - a.cells) * e;
     const hoursOn = smooth(1 - Math.abs(st.p - 2) * 2.4);
-    flow += dt * (still ? 0 : 0.16 + rush * 1.1) * (1 - hoursOn);
-    if (hoursOn > 0) flow += (Math.round(flow / 12) * 12 - flow) * Math.min(1, hoursOn * 1.3); // the hours sit still, 1 at one o'clock
+    flow += dt * (still ? 0 : 0.2 + rush * 0.9) * (1 - hoursOn);
+    if (hoursOn > 0) flow += (Math.round((flow - 6) / 12) * 12 + 6 - flow) * (still ? 1 : Math.min(1, hoursOn * dt * 7)); // the dial turns until 12 is at the top
     for (let i = 0; i <= N; i++) {
       T.subVectors(P[Math.min(N, i + 1)], P[Math.max(0, i - 1)]).normalize();
       B.copy(Q[i]).addScaledVector(T, -Q[i].dot(T)).normalize();
-      const n = tmp.crossVectors(T, B), p = P[i], o = i * 6, h = W / 2;
+      const n = tmp.crossVectors(T, B), p = P[i], o = i * 6, h = (W / 2) * (a.w + (b.w - a.w) * smooth(f * 1.75 - (i / N) * 0.75));
       pos[o] = p.x - B.x * h; pos[o + 1] = p.y - B.y * h; pos[o + 2] = p.z - B.z * h; pos[o + 3] = p.x + B.x * h; pos[o + 4] = p.y + B.y * h; pos[o + 5] = p.z + B.z * h;
       nor[o] = nor[o + 3] = n.x; nor[o + 1] = nor[o + 4] = n.y; nor[o + 2] = nor[o + 5] = n.z;
       const u = ((i / N) * cells - flow) / 12, w = i * 4; uv[w] = u; uv[w + 1] = 0; uv[w + 2] = u; uv[w + 3] = 1;
@@ -212,17 +232,28 @@ export function createRibbon(canvas: HTMLCanvasElement, read: () => RibbonState,
     geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = geo.attributes.uv.needsUpdate = true;
     uHours.value = hoursOn;
 
-    // 3. your ticket: leaves the strip, turns over once, settles
+    // 3. your ticket: rides over the strip, then lifts off, turns over once and settles
+    // 3a. on the ribbon it glides over the others: a little slower over the top, leaning into each bend
+    if (k === 0 && !still) {
+      ride(along, 0, glideTo);
+      along += (dt * (1.55 - 0.17 * glideTo.p.y) * (1 - smooth(f * 2))) / (S[0].cells * 1.34);
+      if (along > seenTo) { along = seenFrom; ride(along, 0, glideTo); lean.copy(glideTo.q); } // comes round again, out of sight
+      lean.slerp(glideTo.q, 1 - Math.exp(-dt * 7));
+    }
     mineAt(k, st, from); mineAt(k + 1, st, to);
     const j = smooth(f * 1.15);
     mine.position.lerpVectors(from.p, to.p, j); mine.position.z += Math.sin(j * Math.PI) * 1.4; mine.position.y += Math.sin(j * Math.PI) * 0.5;
-    mine.quaternion.slerpQuaternions(from.q, to.q, j).multiply(spin.setFromAxisAngle(YAX, j * TAU));
+    mine.quaternion.slerpQuaternions(from.q, to.q, j);
+    if (k === 0) mine.quaternion.multiply(spin.setFromAxisAngle(YAX, j * TAU));
     mine.scale.setScalar(Math.max(0.001, from.s + (to.s - from.s) * j));
 
     // 4. the clock
     const show = smooth(1 - Math.abs(st.p - 2) * 3.2);
     hand.visible = show > 0.01; hand.scale.setScalar(Math.max(0.001, show));
     hour.setRotationFromAxisAngle(UP, -(st.hour / 12) * TAU); minute.setRotationFromAxisAngle(UP, -st.hour * TAU);
+
+    const up3 = smooth((st.p - 2.62) * 3); // the sign drops in once the doorway stands
+    sign.visible = up3 > 0.01; sign.scale.setScalar(Math.max(0.001, up3)); sign.position.y = 2.3 + (1 - up3) * 0.7;
 
     // 5. place it all
     const A = POSE[k], Bp = POSE[k + 1], mix = (x: number, y: number) => x + (y - x) * e;
@@ -231,15 +262,16 @@ export function createRibbon(canvas: HTMLCanvasElement, read: () => RibbonState,
     const seen = 7.56 * wide; // width of the view, in scene units
     if (phone) {
       // words above, shape below: centre each scene's subject and shrink it to fit
-      const mid = [2.6, 3.0, 0, 0.25], fit = [0.6, 0.62, 0.62, 0.54].map((s) => Math.min(s, (seen * 0.94) / 6.2));
+      const mid = [2.6, 3.0, 0, 0], fit = [0.6, 0.62, 0.62, 0.64].map((s) => Math.min(s, (seen * 0.94) / 6.2));
       const s = mix(fit[k], fit[k + 1]); world.scale.setScalar(s);
       world.position.set(-mix(mid[k], mid[k + 1]) * s, mix(-1.75, -1.75), 0);
     } else {
       const s = mix(A.s, Bp.s) * Math.min(1, wide / 1.5); world.scale.setScalar(s);
       world.position.set(mix(A.x, Bp.x) * Math.min(1.12, wide / 1.6), mix(A.y, Bp.y), 0);
     }
+    if (!still) world.position.y += Math.sin(clock * 0.9) * 0.06 * (1 - smooth((st.p - 1.5) * 2.5)); // the paper floats as one piece
     sky.intensity = mix([1.9, 1.9, 1.5, 1.9][k], [1.9, 1.9, 1.5, 1.9][k + 1]);
-    if (still || tick++ % 3 === 0) gl.shadowMap.needsUpdate = true;
+    if (still || tick++ % 2 === 0) gl.shadowMap.needsUpdate = true;
     gl.render(scene, cam);
   }
 
@@ -247,6 +279,9 @@ export function createRibbon(canvas: HTMLCanvasElement, read: () => RibbonState,
     const w = canvas.clientWidth; H = canvas.clientHeight; wide = w / H;
     gl.setPixelRatio(Math.min(devicePixelRatio || 1, w < 700 ? Math.min(quality, 1.75) : quality)); gl.setSize(w, H, false);
     cam.aspect = wide; cam.updateProjectionMatrix();
+    // the stretch of strip that is on screen in the first scene
+    const half = 3.78 * wide, near = wide < 1.25, k0 = near ? Math.min(0.6, (7.56 * wide * 0.94) / 6.2) : Math.min(1, wide / 1.5), mid0 = near ? 2.6 : 0, on0 = S[0].at.map((p) => Math.abs((p.x - mid0) * k0) < half + 0.8);
+    seenFrom = on0.indexOf(true) / N; seenTo = on0.lastIndexOf(true) / N;
     if (still) draw(0);
   };
   const loop = (now: number) => {
@@ -288,6 +323,6 @@ export function createRibbon(canvas: HTMLCanvasElement, read: () => RibbonState,
     dead = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
     host.removeEventListener("pointermove", move); host.removeEventListener("pointerleave", leave);
     canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", cancel);
-    geo.dispose(); slab.dispose(); tex.dispose(); cardTex.dispose(); paper.dispose(); gl.dispose();
+    geo.dispose(); slab.dispose(); tex.dispose(); cardTex.dispose(); plateTex.dispose(); paper.dispose(); gl.dispose();
   };
 }
